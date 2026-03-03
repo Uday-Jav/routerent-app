@@ -27,6 +27,7 @@ color trust_blue
 color white
 drawable bg_bottom_nav_float
 drawable bg_chip_category
+drawable bg_circle_green_light
 drawable bg_circle_skeleton
 drawable bg_delivery_option
 drawable bg_earnings_banner
@@ -37,6 +38,7 @@ drawable bg_input_field
 drawable bg_nav_indicator
 drawable bg_rounded_card
 drawable bg_route_card
+drawable bg_unread_dot
 drawable ic_add
 drawable ic_bike
 drawable ic_book
@@ -68,6 +70,7 @@ id action_home_to_marketplace
 id action_marketplace_to_item_detail
 id action_profile_to_verification
 id action_route_to_location_search
+id appBarLayout
 id bottomNavigation
 id btnAddMoney
 id btnBack
@@ -83,6 +86,7 @@ id btnFilterDebits
 id btnFindRentals
 id btnForgotAction
 id btnLogout
+id btnNotifications
 id btnOfferRoute
 id btnPickImages
 id btnPrimary
@@ -137,6 +141,7 @@ id ivAvatar
 id ivCategoryIcon
 id ivEmailStatus
 id ivEmptyIcon
+id ivIcon
 id ivItemImage
 id ivKycStatusIcon
 id ivLocationIcon
@@ -162,6 +167,7 @@ id navigation_item_detail
 id navigation_location_search
 id navigation_marketplace
 id navigation_my_items
+id navigation_notifications
 id navigation_org_requests
 id navigation_profile
 id navigation_routeshare
@@ -179,6 +185,7 @@ id rvItems
 id rvMessages
 id rvMyItems
 id rvNearby
+id rvNotifications
 id rvOrgRequests
 id rvPendingKyc
 id rvSuggestions
@@ -192,6 +199,7 @@ id sectionVerification
 id shimmerNearby
 id shimmerViewContainer
 id spinnerCategory
+id swipeRefresh
 id switchTheme
 id tabLayout
 id tilForgotEmail
@@ -225,6 +233,7 @@ id tvItemPrice
 id tvItemTitle
 id tvItemsCount
 id tvKycStatus
+id tvMessage
 id tvNearbyLabel
 id tvNoFlags
 id tvNoKyc
@@ -243,6 +252,7 @@ id tvSelfieStatus
 id tvStatus
 id tvSubHeader
 id tvTermsConditions
+id tvTime
 id tvTitle
 id tvTo
 id tvTotalItems
@@ -252,6 +262,7 @@ id tvTrustScore
 id tvTxnAmount
 id tvTxnTimestamp
 id tvTxnTitle
+id vUnreadDot
 layout activity_chat
 layout activity_login
 layout activity_main
@@ -265,6 +276,7 @@ layout fragment_item_detail
 layout fragment_location_search
 layout fragment_marketplace
 layout fragment_my_items
+layout fragment_notifications
 layout fragment_org_requests
 layout fragment_profile
 layout fragment_route_share
@@ -275,6 +287,7 @@ layout item_image_thumb
 layout item_location_suggestion
 layout item_my_listed
 layout item_nearby
+layout item_notification
 layout item_route_result
 layout item_transaction
 layout layout_empty_state

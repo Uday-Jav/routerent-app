@@ -1215,6 +1215,7 @@ attr suffixText
 attr suffixTextAppearance
 attr suffixTextColor
 attr suggestionRowLayout
+attr swipeRefreshLayoutProgressSpinnerBackgroundColor
 attr switchMinWidth
 attr switchPadding
 attr switchStyle
@@ -3161,6 +3162,7 @@ drawable avd_hide_password
 drawable avd_show_password
 drawable bg_bottom_nav_float
 drawable bg_chip_category
+drawable bg_circle_green_light
 drawable bg_circle_skeleton
 drawable bg_delivery_option
 drawable bg_earnings_banner
@@ -3171,6 +3173,7 @@ drawable bg_input_field
 drawable bg_nav_indicator
 drawable bg_rounded_card
 drawable bg_route_card
+drawable bg_unread_dot
 drawable bonuspack_bubble
 drawable btn_checkbox_checked_mtrl
 drawable btn_checkbox_checked_to_unchecked_mtrl_animation
@@ -3456,6 +3459,7 @@ id animateToEnd
 id animateToStart
 id antiClockwise
 id anticipate
+id appBarLayout
 id arc
 id asConfigured
 id async
@@ -3496,6 +3500,7 @@ id btnFilterDebits
 id btnFindRentals
 id btnForgotAction
 id btnLogout
+id btnNotifications
 id btnOfferRoute
 id btnPickImages
 id btnPrimary
@@ -3705,6 +3710,7 @@ id ivAvatar
 id ivCategoryIcon
 id ivEmailStatus
 id ivEmptyIcon
+id ivIcon
 id ivItemImage
 id ivKycStatusIcon
 id ivLocationIcon
@@ -3820,6 +3826,7 @@ id navigation_item_detail
 id navigation_location_search
 id navigation_marketplace
 id navigation_my_items
+id navigation_notifications
 id navigation_org_requests
 id navigation_profile
 id navigation_routeshare
@@ -3902,6 +3909,7 @@ id rvItems
 id rvMessages
 id rvMyItems
 id rvNearby
+id rvNotifications
 id rvOrgRequests
 id rvPendingKyc
 id rvSuggestions
@@ -3986,6 +3994,7 @@ id strict_sandbox
 id submenuarrow
 id submit_area
 id supportScrollUp
+id swipeRefresh
 id switchTheme
 id tabLayout
 id tabMode
@@ -4071,6 +4080,7 @@ id tvItemPrice
 id tvItemTitle
 id tvItemsCount
 id tvKycStatus
+id tvMessage
 id tvNearbyLabel
 id tvNoFlags
 id tvNoKyc
@@ -4089,6 +4099,7 @@ id tvSelfieStatus
 id tvStatus
 id tvSubHeader
 id tvTermsConditions
+id tvTime
 id tvTitle
 id tvTo
 id tvTotalItems
@@ -4105,6 +4116,7 @@ id uniform
 id unlabeled
 id up
 id useLogo
+id vUnreadDot
 id vertical_only
 id view_offset_helper
 id view_transition
@@ -4272,6 +4284,7 @@ layout fragment_item_detail
 layout fragment_location_search
 layout fragment_marketplace
 layout fragment_my_items
+layout fragment_notifications
 layout fragment_org_requests
 layout fragment_profile
 layout fragment_route_share
@@ -4284,6 +4297,7 @@ layout item_image_thumb
 layout item_location_suggestion
 layout item_my_listed
 layout item_nearby
+layout item_notification
 layout item_route_result
 layout item_transaction
 layout layout_empty_state
@@ -5945,6 +5959,7 @@ styleable State android_id constraints
 styleable StateListDrawable android_dither android_visible android_variablePadding android_constantSize android_enterFadeDuration android_exitFadeDuration
 styleable StateListDrawableItem android_drawable
 styleable StateSet defaultState
+styleable SwipeRefreshLayout swipeRefreshLayoutProgressSpinnerBackgroundColor
 styleable SwitchCompat android_textOn android_textOff android_thumb showText splitTrack switchMinWidth switchPadding switchTextAppearance thumbTextPadding thumbTint thumbTintMode track trackTint trackTintMode
 styleable SwitchMaterial useMaterialThemeColors
 styleable TabItem android_icon android_layout android_text

@@ -5,6 +5,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -25,6 +26,9 @@ public final class FragmentHomeBinding implements ViewBinding {
 
   @NonNull
   public final MaterialButton btnFindRentals;
+
+  @NonNull
+  public final ImageButton btnNotifications;
 
   @NonNull
   public final MaterialButton btnOfferRoute;
@@ -51,12 +55,13 @@ public final class FragmentHomeBinding implements ViewBinding {
   public final TextView tvSeeAll;
 
   private FragmentHomeBinding(@NonNull FrameLayout rootView, @NonNull MaterialButton btnFindRentals,
-      @NonNull MaterialButton btnOfferRoute, @NonNull FloatingActionButton fabAddItem,
-      @NonNull RecyclerView rvCategories, @NonNull RecyclerView rvNearby,
-      @NonNull ShimmerFrameLayout shimmerNearby, @NonNull TextView tvGreeting,
-      @NonNull TextView tvNearbyLabel, @NonNull TextView tvSeeAll) {
+      @NonNull ImageButton btnNotifications, @NonNull MaterialButton btnOfferRoute,
+      @NonNull FloatingActionButton fabAddItem, @NonNull RecyclerView rvCategories,
+      @NonNull RecyclerView rvNearby, @NonNull ShimmerFrameLayout shimmerNearby,
+      @NonNull TextView tvGreeting, @NonNull TextView tvNearbyLabel, @NonNull TextView tvSeeAll) {
     this.rootView = rootView;
     this.btnFindRentals = btnFindRentals;
+    this.btnNotifications = btnNotifications;
     this.btnOfferRoute = btnOfferRoute;
     this.fabAddItem = fabAddItem;
     this.rvCategories = rvCategories;
@@ -97,6 +102,12 @@ public final class FragmentHomeBinding implements ViewBinding {
       id = R.id.btnFindRentals;
       MaterialButton btnFindRentals = ViewBindings.findChildViewById(rootView, id);
       if (btnFindRentals == null) {
+        break missingId;
+      }
+
+      id = R.id.btnNotifications;
+      ImageButton btnNotifications = ViewBindings.findChildViewById(rootView, id);
+      if (btnNotifications == null) {
         break missingId;
       }
 
@@ -148,8 +159,9 @@ public final class FragmentHomeBinding implements ViewBinding {
         break missingId;
       }
 
-      return new FragmentHomeBinding((FrameLayout) rootView, btnFindRentals, btnOfferRoute,
-          fabAddItem, rvCategories, rvNearby, shimmerNearby, tvGreeting, tvNearbyLabel, tvSeeAll);
+      return new FragmentHomeBinding((FrameLayout) rootView, btnFindRentals, btnNotifications,
+          btnOfferRoute, fabAddItem, rvCategories, rvNearby, shimmerNearby, tvGreeting,
+          tvNearbyLabel, tvSeeAll);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.sharerent.app-mergeDebugResources-63:/values-zh-rTW/values-zh-rTW.xml",
+            "outputFile": "com.sharerent.app-mergeDebugResources-64:/values-zh-rTW/values-zh-rTW.xml",
             "map": [
                 {
                     "source": "C:\\Users\\udaym\\.gradle\\caches\\transforms-4\\d91dcd75af4033daa500c0399ba66c22\\transformed\\jetified-play-services-base-18.5.0\\res\\values-zh-rTW\\values.xml",

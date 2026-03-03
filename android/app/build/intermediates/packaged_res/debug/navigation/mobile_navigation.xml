@@ -114,6 +114,11 @@
         android:name="com.sharerent.ui.location.LocationSearchFragment"
         android:label="Search Location" />
 
+    <fragment
+        android:id="@+id/navigation_notifications"
+        android:name="com.sharerent.ui.notifications.NotificationsFragment"
+        android:label="Notifications" />
+
     <!-- NEW: Verification -->
     <fragment
         android:id="@+id/navigation_verification"

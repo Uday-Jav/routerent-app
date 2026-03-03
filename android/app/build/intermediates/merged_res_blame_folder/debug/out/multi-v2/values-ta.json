@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.sharerent.app-mergeDebugResources-63:/values-ta/values-ta.xml",
+            "outputFile": "com.sharerent.app-mergeDebugResources-64:/values-ta/values-ta.xml",
             "map": [
                 {
                     "source": "C:\\Users\\udaym\\.gradle\\caches\\transforms-4\\b9cbdd155185623998a32414e6c969b4\\transformed\\jetified-play-services-wallet-18.1.3\\res\\values-ta\\values.xml",

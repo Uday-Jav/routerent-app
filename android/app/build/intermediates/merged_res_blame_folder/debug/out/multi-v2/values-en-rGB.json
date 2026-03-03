@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.sharerent.app-mergeDebugResources-63:/values-en-rGB/values-en-rGB.xml",
+            "outputFile": "com.sharerent.app-mergeDebugResources-64:/values-en-rGB/values-en-rGB.xml",
             "map": [
                 {
                     "source": "C:\\Users\\udaym\\.gradle\\caches\\transforms-4\\b9cbdd155185623998a32414e6c969b4\\transformed\\jetified-play-services-wallet-18.1.3\\res\\values-en-rGB\\values.xml",

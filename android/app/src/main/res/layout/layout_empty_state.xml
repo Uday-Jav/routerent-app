@@ -41,6 +41,7 @@
         android:layout_width="wrap_content"
         android:layout_height="48dp"
         android:text="List Your First Item"
+        android:textColor="@color/white"
         android:textSize="14sp"
         style="@style/Widget.RouteRent.Button.Primary"
         android:layout_marginTop="24dp" />

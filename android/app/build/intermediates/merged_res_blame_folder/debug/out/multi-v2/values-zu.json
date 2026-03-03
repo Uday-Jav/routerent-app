@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.sharerent.app-mergeDebugResources-63:/values-zu/values-zu.xml",
+            "outputFile": "com.sharerent.app-mergeDebugResources-64:/values-zu/values-zu.xml",
             "map": [
                 {
                     "source": "C:\\Users\\udaym\\.gradle\\caches\\transforms-4\\190b37c1c2dac372eadc4e4e8f690611\\transformed\\jetified-play-services-basement-18.4.0\\res\\values-zu\\values.xml",

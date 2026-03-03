@@ -203,8 +203,21 @@ public interface ShareRentApi {
         @POST("api/v1/wallet/add")
         Call<Map<String, Object>> addMoney(@Body Map<String, Object> request);
 
-        @POST("api/v1/wallet/withdraw")
-        Call<Map<String, Object>> withdraw(@Body Map<String, Object> request);
+        // ── Disputes ──────────────────────────────────────────────────────
+        @POST("api/v1/disputes")
+        Call<Map<String, Object>> fileDispute(@Body Map<String, Object> request);
+
+        // ── Notifications ─────────────────────────────────────────────────
+        @GET("api/v1/notifications")
+        Call<Map<String, Object>> getMyNotifications(
+                        @Query("page") int page,
+                        @Query("size") int size);
+
+        @PUT("api/v1/notifications/{id}/read")
+        Call<Map<String, String>> markNotificationRead(@Path("id") String notificationId);
+
+        @PUT("api/v1/notifications/read-all")
+        Call<Map<String, String>> markAllNotificationsRead();
 
         @GET("api/v1/wallet/history")
         Call<List<Map<String, Object>>> getWalletHistory();

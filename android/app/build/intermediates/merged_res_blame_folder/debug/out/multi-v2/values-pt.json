@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.sharerent.app-mergeDebugResources-63:/values-pt/values-pt.xml",
+            "outputFile": "com.sharerent.app-mergeDebugResources-64:/values-pt/values-pt.xml",
             "map": [
                 {
                     "source": "C:\\Users\\udaym\\.gradle\\caches\\transforms-4\\53cbaf99b3e97d0eaea9c76a5ffdcb91\\transformed\\browser-1.4.0\\res\\values-pt\\values-pt.xml",

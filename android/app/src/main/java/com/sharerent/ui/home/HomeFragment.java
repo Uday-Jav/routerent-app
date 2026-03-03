@@ -66,6 +66,12 @@ public class HomeFragment extends Fragment {
             fab.setOnClickListener(v -> Navigation.findNavController(v)
                     .navigate(R.id.navigation_add_item));
         }
+
+        View btnNotifications = binding.getRoot().findViewById(R.id.btnNotifications);
+        if (btnNotifications != null) {
+            btnNotifications.setOnClickListener(v -> Navigation.findNavController(v)
+                    .navigate(R.id.navigation_notifications));
+        }
     }
 
     private void setupGreeting() {

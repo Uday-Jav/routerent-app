@@ -94,6 +94,13 @@ public class MarketplaceFragment extends Fragment {
             });
         }
 
+        // The empty state CTA is now handled gracefully inside onResume so data is
+        // fresh.
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
         loadCategoryItems();
     }
 

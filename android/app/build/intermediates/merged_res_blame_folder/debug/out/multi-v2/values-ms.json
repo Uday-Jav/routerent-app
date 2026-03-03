@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.sharerent.app-mergeDebugResources-63:/values-ms/values-ms.xml",
+            "outputFile": "com.sharerent.app-mergeDebugResources-64:/values-ms/values-ms.xml",
             "map": [
                 {
                     "source": "C:\\Users\\udaym\\.gradle\\caches\\transforms-4\\e586e91aec7e1fad6bdb5cf01659c66d\\transformed\\jetified-credentials-1.2.0-rc01\\res\\values-ms\\values-ms.xml",

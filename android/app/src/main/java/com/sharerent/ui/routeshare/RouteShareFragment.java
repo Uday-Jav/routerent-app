@@ -74,6 +74,9 @@ public class RouteShareFragment extends Fragment {
         setupSearchInputs();
         setupOfferRideFab(view);
         observeData();
+
+        // Load default/recent trips on startup
+        viewModel.searchTrips(0, 0, 0, 0);
     }
 
     private void setupOfferRideFab(View view) {

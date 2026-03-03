@@ -24,6 +24,7 @@ MERGED from [com.google.android.material:material:1.12.0] C:\Users\udaym\.gradle
 MERGED from [androidx.constraintlayout:constraintlayout:2.1.4] C:\Users\udaym\.gradle\caches\transforms-4\b97fa665af12fb0f6a74ce52b2d7d619\transformed\constraintlayout-2.1.4\AndroidManifest.xml:2:1-11:12
 MERGED from [androidx.appcompat:appcompat-resources:1.7.0] C:\Users\udaym\.gradle\caches\transforms-4\21540dda9de22a56b110013c47d905f1\transformed\jetified-appcompat-resources-1.7.0\AndroidManifest.xml:2:1-7:12
 MERGED from [androidx.appcompat:appcompat:1.7.0] C:\Users\udaym\.gradle\caches\transforms-4\ff297a2bf169c9e53f75ce591a948206\transformed\appcompat-1.7.0\AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.swiperefreshlayout:swiperefreshlayout:1.1.0] C:\Users\udaym\.gradle\caches\transforms-4\cab2e1b30804691449cedfc272cbec88\transformed\swiperefreshlayout-1.1.0\AndroidManifest.xml:17:1-24:12
 MERGED from [androidx.emoji2:emoji2-views-helper:1.3.0] C:\Users\udaym\.gradle\caches\transforms-4\f57af255b6c04bf241d7e90de55df436\transformed\jetified-emoji2-views-helper-1.3.0\AndroidManifest.xml:2:1-7:12
 MERGED from [androidx.emoji2:emoji2:1.3.0] C:\Users\udaym\.gradle\caches\transforms-4\6a283f98f9b19185e8dca57b3aea9121\transformed\jetified-emoji2-1.3.0\AndroidManifest.xml:17:1-35:12
 MERGED from [com.razorpay:checkout:1.6.41] C:\Users\udaym\.gradle\caches\transforms-4\e05289c126ab4ae3f3441dac82a4d041\transformed\jetified-checkout-1.6.41\AndroidManifest.xml:2:1-7:12
@@ -411,6 +412,8 @@ MERGED from [androidx.appcompat:appcompat-resources:1.7.0] C:\Users\udaym\.gradl
 MERGED from [androidx.appcompat:appcompat-resources:1.7.0] C:\Users\udaym\.gradle\caches\transforms-4\21540dda9de22a56b110013c47d905f1\transformed\jetified-appcompat-resources-1.7.0\AndroidManifest.xml:5:5-44
 MERGED from [androidx.appcompat:appcompat:1.7.0] C:\Users\udaym\.gradle\caches\transforms-4\ff297a2bf169c9e53f75ce591a948206\transformed\appcompat-1.7.0\AndroidManifest.xml:5:5-44
 MERGED from [androidx.appcompat:appcompat:1.7.0] C:\Users\udaym\.gradle\caches\transforms-4\ff297a2bf169c9e53f75ce591a948206\transformed\appcompat-1.7.0\AndroidManifest.xml:5:5-44
+MERGED from [androidx.swiperefreshlayout:swiperefreshlayout:1.1.0] C:\Users\udaym\.gradle\caches\transforms-4\cab2e1b30804691449cedfc272cbec88\transformed\swiperefreshlayout-1.1.0\AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.swiperefreshlayout:swiperefreshlayout:1.1.0] C:\Users\udaym\.gradle\caches\transforms-4\cab2e1b30804691449cedfc272cbec88\transformed\swiperefreshlayout-1.1.0\AndroidManifest.xml:20:5-22:41
 MERGED from [androidx.emoji2:emoji2-views-helper:1.3.0] C:\Users\udaym\.gradle\caches\transforms-4\f57af255b6c04bf241d7e90de55df436\transformed\jetified-emoji2-views-helper-1.3.0\AndroidManifest.xml:5:5-44
 MERGED from [androidx.emoji2:emoji2-views-helper:1.3.0] C:\Users\udaym\.gradle\caches\transforms-4\f57af255b6c04bf241d7e90de55df436\transformed\jetified-emoji2-views-helper-1.3.0\AndroidManifest.xml:5:5-44
 MERGED from [androidx.emoji2:emoji2:1.3.0] C:\Users\udaym\.gradle\caches\transforms-4\6a283f98f9b19185e8dca57b3aea9121\transformed\jetified-emoji2-1.3.0\AndroidManifest.xml:21:5-44
