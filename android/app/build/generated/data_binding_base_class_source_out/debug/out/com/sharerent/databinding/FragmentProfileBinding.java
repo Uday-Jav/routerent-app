@@ -27,7 +27,13 @@ public final class FragmentProfileBinding implements ViewBinding {
   private final NestedScrollView rootView;
 
   @NonNull
+  public final ImageButton btnEditEmail;
+
+  @NonNull
   public final ImageButton btnEditName;
+
+  @NonNull
+  public final ImageButton btnEditPhone;
 
   @NonNull
   public final TextView btnLogout;
@@ -36,7 +42,13 @@ public final class FragmentProfileBinding implements ViewBinding {
   public final MaterialButton btnSaveProfile;
 
   @NonNull
+  public final EditText etEmail;
+
+  @NonNull
   public final EditText etFullName;
+
+  @NonNull
+  public final EditText etPhone;
 
   @NonNull
   public final FloatingActionButton fabEditPhoto;
@@ -46,6 +58,9 @@ public final class FragmentProfileBinding implements ViewBinding {
 
   @NonNull
   public final LinearLayout sectionAdmin;
+
+  @NonNull
+  public final LinearLayout sectionChangePassword;
 
   @NonNull
   public final LinearLayout sectionMyItems;
@@ -69,21 +84,29 @@ public final class FragmentProfileBinding implements ViewBinding {
   public final TextView tvTermsConditions;
 
   private FragmentProfileBinding(@NonNull NestedScrollView rootView,
-      @NonNull ImageButton btnEditName, @NonNull TextView btnLogout,
-      @NonNull MaterialButton btnSaveProfile, @NonNull EditText etFullName,
+      @NonNull ImageButton btnEditEmail, @NonNull ImageButton btnEditName,
+      @NonNull ImageButton btnEditPhone, @NonNull TextView btnLogout,
+      @NonNull MaterialButton btnSaveProfile, @NonNull EditText etEmail,
+      @NonNull EditText etFullName, @NonNull EditText etPhone,
       @NonNull FloatingActionButton fabEditPhoto, @NonNull CircleImageView ivAvatar,
-      @NonNull LinearLayout sectionAdmin, @NonNull LinearLayout sectionMyItems,
-      @NonNull LinearLayout sectionVerification, @NonNull SwitchMaterial switchTheme,
-      @NonNull TextView tvAadhaarVerifyStatus, @NonNull TextView tvEmailVerifyStatus,
-      @NonNull TextView tvPrivacyPolicy, @NonNull TextView tvTermsConditions) {
+      @NonNull LinearLayout sectionAdmin, @NonNull LinearLayout sectionChangePassword,
+      @NonNull LinearLayout sectionMyItems, @NonNull LinearLayout sectionVerification,
+      @NonNull SwitchMaterial switchTheme, @NonNull TextView tvAadhaarVerifyStatus,
+      @NonNull TextView tvEmailVerifyStatus, @NonNull TextView tvPrivacyPolicy,
+      @NonNull TextView tvTermsConditions) {
     this.rootView = rootView;
+    this.btnEditEmail = btnEditEmail;
     this.btnEditName = btnEditName;
+    this.btnEditPhone = btnEditPhone;
     this.btnLogout = btnLogout;
     this.btnSaveProfile = btnSaveProfile;
+    this.etEmail = etEmail;
     this.etFullName = etFullName;
+    this.etPhone = etPhone;
     this.fabEditPhoto = fabEditPhoto;
     this.ivAvatar = ivAvatar;
     this.sectionAdmin = sectionAdmin;
+    this.sectionChangePassword = sectionChangePassword;
     this.sectionMyItems = sectionMyItems;
     this.sectionVerification = sectionVerification;
     this.switchTheme = switchTheme;
@@ -120,9 +143,21 @@ public final class FragmentProfileBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
+      id = R.id.btnEditEmail;
+      ImageButton btnEditEmail = ViewBindings.findChildViewById(rootView, id);
+      if (btnEditEmail == null) {
+        break missingId;
+      }
+
       id = R.id.btnEditName;
       ImageButton btnEditName = ViewBindings.findChildViewById(rootView, id);
       if (btnEditName == null) {
+        break missingId;
+      }
+
+      id = R.id.btnEditPhone;
+      ImageButton btnEditPhone = ViewBindings.findChildViewById(rootView, id);
+      if (btnEditPhone == null) {
         break missingId;
       }
 
@@ -138,9 +173,21 @@ public final class FragmentProfileBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.etEmail;
+      EditText etEmail = ViewBindings.findChildViewById(rootView, id);
+      if (etEmail == null) {
+        break missingId;
+      }
+
       id = R.id.etFullName;
       EditText etFullName = ViewBindings.findChildViewById(rootView, id);
       if (etFullName == null) {
+        break missingId;
+      }
+
+      id = R.id.etPhone;
+      EditText etPhone = ViewBindings.findChildViewById(rootView, id);
+      if (etPhone == null) {
         break missingId;
       }
 
@@ -159,6 +206,12 @@ public final class FragmentProfileBinding implements ViewBinding {
       id = R.id.sectionAdmin;
       LinearLayout sectionAdmin = ViewBindings.findChildViewById(rootView, id);
       if (sectionAdmin == null) {
+        break missingId;
+      }
+
+      id = R.id.sectionChangePassword;
+      LinearLayout sectionChangePassword = ViewBindings.findChildViewById(rootView, id);
+      if (sectionChangePassword == null) {
         break missingId;
       }
 
@@ -204,10 +257,11 @@ public final class FragmentProfileBinding implements ViewBinding {
         break missingId;
       }
 
-      return new FragmentProfileBinding((NestedScrollView) rootView, btnEditName, btnLogout,
-          btnSaveProfile, etFullName, fabEditPhoto, ivAvatar, sectionAdmin, sectionMyItems,
-          sectionVerification, switchTheme, tvAadhaarVerifyStatus, tvEmailVerifyStatus,
-          tvPrivacyPolicy, tvTermsConditions);
+      return new FragmentProfileBinding((NestedScrollView) rootView, btnEditEmail, btnEditName,
+          btnEditPhone, btnLogout, btnSaveProfile, etEmail, etFullName, etPhone, fabEditPhoto,
+          ivAvatar, sectionAdmin, sectionChangePassword, sectionMyItems, sectionVerification,
+          switchTheme, tvAadhaarVerifyStatus, tvEmailVerifyStatus, tvPrivacyPolicy,
+          tvTermsConditions);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

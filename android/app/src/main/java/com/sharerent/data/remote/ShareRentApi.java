@@ -140,6 +140,12 @@ public interface ShareRentApi {
         @POST("api/v1/verification/aadhaar")
         Call<Map<String, Object>> submitAadhaarKyc(@Body Map<String, Object> request);
 
+        @POST("api/v1/verification/password/send-otp")
+        Call<Map<String, String>> sendPasswordOtp(@Body Map<String, String> request);
+
+        @POST("api/v1/verification/password/change")
+        Call<Map<String, Object>> changePassword(@Body Map<String, String> request);
+
         // ── Profile ───────────────────────────────────────────────────────
 
         @GET("api/v1/users/me")

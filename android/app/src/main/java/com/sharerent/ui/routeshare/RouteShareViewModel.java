@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import java.util.ArrayList;
+
 public class RouteShareViewModel extends ViewModel {
     private final MutableLiveData<java.util.List<com.sharerent.data.model.Trip>> trips = new MutableLiveData<>();
     private final MutableLiveData<java.util.List<org.osmdroid.util.GeoPoint>> routePolyline = new MutableLiveData<>();
@@ -22,7 +24,14 @@ public class RouteShareViewModel extends ViewModel {
                         if (response.isSuccessful() && response.body() != null) {
                             error.setValue("Route offered successfully!");
                         } else {
-                            error.setValue("Failed to create trip: " + response.message());
+                            String msg = "Failed to create trip";
+                            try {
+                                if (response.errorBody() != null) {
+                                    msg += ": " + response.errorBody().string();
+                                }
+                            } catch (Exception ignored) {
+                            }
+                            error.setValue(msg);
                         }
                     }
 
@@ -36,6 +45,7 @@ public class RouteShareViewModel extends ViewModel {
 
     public void searchTrips(double originLat, double originLng, double destLat, double destLng) {
         loading.setValue(true);
+        error.setValue(null); // Clear previous errors
         com.sharerent.data.remote.ApiClient.createService(com.sharerent.data.remote.ShareRentApi.class)
                 .searchTrips(originLat, originLng, destLat, destLng, null)
                 .enqueue(new retrofit2.Callback<java.util.List<com.sharerent.data.model.Trip>>() {
@@ -46,7 +56,11 @@ public class RouteShareViewModel extends ViewModel {
                         if (response.isSuccessful() && response.body() != null) {
                             trips.setValue(response.body());
                         } else {
-                            error.setValue("Failed to find trips: " + response.message());
+                            // Show empty list instead of error on non-200
+                            trips.setValue(new ArrayList<>());
+                            if (response.code() == 500) {
+                                error.setValue("Server error loading trips. Please try again.");
+                            }
                         }
                     }
 
@@ -54,13 +68,13 @@ public class RouteShareViewModel extends ViewModel {
                     public void onFailure(retrofit2.Call<java.util.List<com.sharerent.data.model.Trip>> call,
                             Throwable t) {
                         loading.setValue(false);
-                        error.setValue("Network error: " + t.getMessage());
+                        trips.setValue(new ArrayList<>()); // Clear stale data
+                        error.setValue("Could not load trips: " + t.getMessage());
                     }
                 });
     }
 
     public void fetchRoute(double originLat, double originLng, double destLat, double destLng) {
-        // OSRM requires: longitude,latitude;longitude,latitude
         String coordinates = originLng + "," + originLat + ";" + destLng + "," + destLat;
 
         com.sharerent.data.remote.OsrmApiClient.getApi()

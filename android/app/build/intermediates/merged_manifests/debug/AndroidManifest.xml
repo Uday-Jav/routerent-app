@@ -100,6 +100,7 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:roundIcon="@android:drawable/alert_dark_frame"
         android:supportsRtl="true"
+        android:testOnly="true"
         android:theme="@style/Theme.ShareRent"
         android:usesCleartextTraffic="false" >
 

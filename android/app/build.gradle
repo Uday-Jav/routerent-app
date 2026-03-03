@@ -19,8 +19,8 @@ android {
         // Backend base URL — change for release
         buildConfigField "String", "BASE_URL", '"https://rental-backend-fxa1.onrender.com"'
         buildConfigField "String", "RAZORPAY_KEY_ID", '"rzp_test_your_key_id"'
-        buildConfigField "String", "GOOGLE_MAPS_KEY", '"your_google_maps_key"'
-        manifestPlaceholders = [GOOGLE_MAPS_KEY: "your_google_maps_key"]
+        buildConfigField "String", "GOOGLE_MAPS_KEY", '"AIzaSyAOVYRIgupAurZup5y1PRh8Ismb1A3lLao"'
+        manifestPlaceholders = [GOOGLE_MAPS_KEY: "AIzaSyAOVYRIgupAurZup5y1PRh8Ismb1A3lLao"]
     }
 
     buildTypes {

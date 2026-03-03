@@ -77,6 +77,7 @@ id btnBack
 id btnBackSearch
 id btnCaptureSelfie
 id btnDepositLock
+id btnEditEmail
 id btnEditName
 id btnEditPhone
 id btnEmptyCta
@@ -121,6 +122,7 @@ id etDeposit
 id etDescription
 id etDestination
 id etDuration
+id etEmail
 id etForgotEmail
 id etForgotOtp
 id etFullName
@@ -193,6 +195,7 @@ id rvTransactions
 id rvTripResults
 id searchContainer
 id sectionAdmin
+id sectionChangePassword
 id sectionMyItems
 id sectionRecent
 id sectionVerification

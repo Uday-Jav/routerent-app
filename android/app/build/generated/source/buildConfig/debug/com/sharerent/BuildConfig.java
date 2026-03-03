@@ -12,7 +12,7 @@ public final class BuildConfig {
   // Field from default config.
   public static final String BASE_URL = "https://rental-backend-fxa1.onrender.com";
   // Field from default config.
-  public static final String GOOGLE_MAPS_KEY = "your_google_maps_key";
+  public static final String GOOGLE_MAPS_KEY = "AIzaSyAOVYRIgupAurZup5y1PRh8Ismb1A3lLao";
   // Field from default config.
   public static final String RAZORPAY_KEY_ID = "rzp_test_your_key_id";
 }

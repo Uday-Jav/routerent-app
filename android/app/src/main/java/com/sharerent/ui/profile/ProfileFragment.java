@@ -1,5 +1,6 @@
 package com.sharerent.ui.profile;
 
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -8,6 +9,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.ImageButton;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -40,20 +42,20 @@ import retrofit2.Response;
 
 /**
  * ProfileFragment — handles user profile display and editing.
- * Features: theme toggle, name editing, photo selection, and logout.
+ * Features: theme toggle, name/phone/email editing, photo selection,
+ * change password via OTP, and logout.
  */
 public class ProfileFragment extends Fragment {
 
     private SwitchMaterial switchTheme;
-    private EditText etFullName;
-    private ImageButton btnEditName;
+    private EditText etFullName, etPhone, etEmail;
+    private ImageButton btnEditName, btnEditPhone, btnEditEmail;
     private MaterialButton btnSaveProfile;
     private CircleImageView ivAvatar;
     private View fabEditPhoto;
     private TextView btnLogout, tvPrivacyPolicy, tvTermsConditions;
     private TextView tvEmailVerifyStatus, tvAadhaarVerifyStatus;
-    private View sectionAdmin;
-    private View sectionMyItems;
+    private View sectionAdmin, sectionMyItems, sectionChangePassword;
 
     private String currentPhotoUrl = "";
     private ShareRentApi api;
@@ -64,7 +66,7 @@ public class ProfileFragment extends Fragment {
             uri -> {
                 if (uri != null) {
                     ivAvatar.setImageURI(uri);
-                    currentPhotoUrl = uri.toString(); // API update will use this
+                    currentPhotoUrl = uri.toString();
                     btnSaveProfile.setVisibility(View.VISIBLE);
                 }
             });
@@ -81,6 +83,13 @@ public class ProfileFragment extends Fragment {
         etFullName = view.findViewById(R.id.etFullName);
         btnEditName = view.findViewById(R.id.btnEditName);
         btnSaveProfile = view.findViewById(R.id.btnSaveProfile);
+
+        // New fields
+        etPhone = view.findViewById(R.id.etPhone);
+        etEmail = view.findViewById(R.id.etEmail);
+        btnEditPhone = view.findViewById(R.id.btnEditPhone);
+        btnEditEmail = view.findViewById(R.id.btnEditEmail);
+        sectionChangePassword = view.findViewById(R.id.sectionChangePassword);
 
         switchTheme = view.findViewById(R.id.switchTheme);
         btnLogout = view.findViewById(R.id.btnLogout);
@@ -101,10 +110,7 @@ public class ProfileFragment extends Fragment {
         session = ShareRentApp.getInstance().getSessionManager();
         api = ApiClient.createService(ShareRentApi.class);
 
-        // Initial UI from session
         refreshUIFromSession();
-
-        // ── Real-time fetch from Backend ──
         fetchUserProfile();
 
         // ── Photo Editing ──
@@ -121,6 +127,29 @@ public class ProfileFragment extends Fragment {
             etFullName.requestFocus();
             btnSaveProfile.setVisibility(View.VISIBLE);
         });
+
+        // ── Phone Editing ──
+        if (btnEditPhone != null) {
+            btnEditPhone.setOnClickListener(v -> {
+                etPhone.setEnabled(true);
+                etPhone.requestFocus();
+                btnSaveProfile.setVisibility(View.VISIBLE);
+            });
+        }
+
+        // ── Email Editing ──
+        if (btnEditEmail != null) {
+            btnEditEmail.setOnClickListener(v -> {
+                etEmail.setEnabled(true);
+                etEmail.requestFocus();
+                btnSaveProfile.setVisibility(View.VISIBLE);
+            });
+        }
+
+        // ── Change Password ──
+        if (sectionChangePassword != null) {
+            sectionChangePassword.setOnClickListener(v -> showChangePasswordDialog());
+        }
 
         // ── Save Changes ──
         btnSaveProfile.setOnClickListener(v -> saveProfileChanges());
@@ -181,6 +210,116 @@ public class ProfileFragment extends Fragment {
         });
     }
 
+    private void showChangePasswordDialog() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(requireContext());
+        builder.setTitle("Change Password");
+
+        LinearLayout layout = new LinearLayout(requireContext());
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(50, 30, 50, 10);
+
+        final EditText etEmailInput = new EditText(requireContext());
+        etEmailInput.setHint("Your Email (for OTP)");
+        etEmailInput.setInputType(android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        layout.addView(etEmailInput);
+
+        builder.setView(layout);
+        builder.setPositiveButton("Send OTP", (dialog, which) -> {
+            String email = etEmailInput.getText().toString().trim();
+            if (email.isEmpty() || !email.contains("@")) {
+                Toast.makeText(requireContext(), "Enter a valid email", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            sendPasswordOtp(email);
+        });
+        builder.setNegativeButton("Cancel", null);
+        builder.show();
+    }
+
+    private void sendPasswordOtp(String email) {
+        Map<String, String> body = new HashMap<>();
+        body.put("email", email);
+        api.sendPasswordOtp(body).enqueue(new Callback<Map<String, String>>() {
+            @Override
+            public void onResponse(Call<Map<String, String>> call, Response<Map<String, String>> response) {
+                if (getView() == null)
+                    return;
+                if (response.isSuccessful()) {
+                    Toast.makeText(requireContext(), "OTP sent to " + email, Toast.LENGTH_SHORT).show();
+                    showVerifyOtpAndNewPasswordDialog(email);
+                } else {
+                    Toast.makeText(requireContext(), "Failed to send OTP", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<Map<String, String>> call, Throwable t) {
+                if (getView() == null)
+                    return;
+                Toast.makeText(requireContext(), "Network error", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void showVerifyOtpAndNewPasswordDialog(String email) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(requireContext());
+        builder.setTitle("Enter OTP & New Password");
+
+        LinearLayout layout = new LinearLayout(requireContext());
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(50, 30, 50, 10);
+
+        final EditText etOtp = new EditText(requireContext());
+        etOtp.setHint("Enter 6-digit OTP");
+        etOtp.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        layout.addView(etOtp);
+
+        final EditText etNewPassword = new EditText(requireContext());
+        etNewPassword.setHint("New Password (min 6 characters)");
+        etNewPassword.setInputType(android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        layout.addView(etNewPassword);
+
+        builder.setView(layout);
+        builder.setPositiveButton("Change Password", (dialog, which) -> {
+            String otp = etOtp.getText().toString().trim();
+            String newPass = etNewPassword.getText().toString().trim();
+            if (otp.length() != 6 || newPass.length() < 6) {
+                Toast.makeText(requireContext(), "OTP must be 6 digits, password min 6 chars", Toast.LENGTH_SHORT)
+                        .show();
+                return;
+            }
+            changePassword(otp, newPass);
+        });
+        builder.setNegativeButton("Cancel", null);
+        builder.show();
+    }
+
+    private void changePassword(String otp, String newPassword) {
+        Map<String, String> body = new HashMap<>();
+        body.put("otp", otp);
+        body.put("newPassword", newPassword);
+        api.changePassword(body).enqueue(new Callback<Map<String, Object>>() {
+            @Override
+            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                if (getView() == null)
+                    return;
+                if (response.isSuccessful()) {
+                    Toast.makeText(requireContext(), "Password changed successfully!", Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(requireContext(), "Failed to change password. Check OTP.", Toast.LENGTH_SHORT)
+                            .show();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                if (getView() == null)
+                    return;
+                Toast.makeText(requireContext(), "Network error", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
     private void refreshUIFromSession() {
         etFullName.setText(session.getName() != null ? session.getName() : "Student");
         if (session.getPhoto() != null && !session.getPhoto().isEmpty()) {
@@ -201,6 +340,8 @@ public class ProfileFragment extends Fragment {
                 String photo = (String) data.get("profilePhotoUrl");
                 String kyc = (String) data.get("kycStatus");
                 String role = (String) data.get("role");
+                String phone = (String) data.get("phone");
+                String email = (String) data.get("email");
 
                 // Update Session
                 session.setName(name);
@@ -210,6 +351,11 @@ public class ProfileFragment extends Fragment {
 
                 // Update UI
                 etFullName.setText(name);
+                if (etPhone != null && phone != null)
+                    etPhone.setText(phone);
+                if (etEmail != null && email != null)
+                    etEmail.setText(email);
+
                 if (photo != null && !photo.isEmpty()) {
                     Glide.with(ProfileFragment.this).load(photo).into(ivAvatar);
                 }
@@ -231,7 +377,7 @@ public class ProfileFragment extends Fragment {
         if (!currentPhotoUrl.isEmpty() && currentPhotoUrl.startsWith("content://")) {
             uploadPhoto(Uri.parse(currentPhotoUrl), name);
         } else {
-            updateNameOnly(name);
+            updateProfileFields(name);
         }
     }
 
@@ -252,8 +398,8 @@ public class ProfileFragment extends Fragment {
                     if (response.isSuccessful() && response.body() != null) {
                         String newUrl = response.body().get("url");
                         session.setPhoto(newUrl);
-                        currentPhotoUrl = ""; // reset
-                        updateNameOnly(name);
+                        currentPhotoUrl = "";
+                        updateProfileFields(name);
                     } else {
                         btnSaveProfile.setEnabled(true);
                         btnSaveProfile.setText("Save Changes");
@@ -274,9 +420,22 @@ public class ProfileFragment extends Fragment {
         }
     }
 
-    private void updateNameOnly(String name) {
+    private void updateProfileFields(String name) {
         Map<String, String> body = new HashMap<>();
         body.put("fullName", name);
+
+        // Include phone if changed
+        if (etPhone != null) {
+            String phone = etPhone.getText().toString().trim();
+            if (!phone.isEmpty())
+                body.put("phone", phone);
+        }
+        // Include email if changed
+        if (etEmail != null) {
+            String email = etEmail.getText().toString().trim();
+            if (!email.isEmpty())
+                body.put("email", email);
+        }
 
         api.updateProfile(body).enqueue(new Callback<Map<String, String>>() {
             @Override
@@ -290,6 +449,10 @@ public class ProfileFragment extends Fragment {
                     Toast.makeText(requireContext(), "Profile updated!", Toast.LENGTH_SHORT).show();
                     btnSaveProfile.setVisibility(View.GONE);
                     etFullName.setEnabled(false);
+                    if (etPhone != null)
+                        etPhone.setEnabled(false);
+                    if (etEmail != null)
+                        etEmail.setEnabled(false);
                     session.setName(name);
                 } else {
                     Toast.makeText(requireContext(), "Update failed", Toast.LENGTH_SHORT).show();
