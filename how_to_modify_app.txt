@@ -1,0 +1,44 @@
+# How to Modify the ShareRent App in the Future
+
+This document provides a quick reference on how to make changes to different parts of the application.
+
+## 1. Changing the API Endpoints (Android)
+All Backend API calls from the Android app are defined in the `ShareRentApi.java` file.
+- **Location:** `android/app/src/main/java/com/sharerent/data/remote/ShareRentApi.java`
+- If you add a new endpoint to the Spring Boot backend, you must add the corresponding Retrofit `@GET`, `@POST`, `@PUT`, or `@DELETE` method interface here.
+
+## 2. Changing the UI (Android)
+The Android UI layouts are written in XML format using Material Design.
+- **Location:** `android/app/src/main/res/layout/`
+- For example, to change the Home screen UI, edit `fragment_home.xml`.
+- To change colors or styles, look in `android/app/src/main/res/values/colors.xml` and `themes.xml`.
+- The UI logic (button clicks, updating text) is in the corresponding Fragment or Activity (e.g., `HomeFragment.java`).
+
+## 3. Modifying Backend Logic (Spring Boot)
+The backend is a standard Spring Boot application organized by feature.
+- **Controllers (API Routes):** E.g., `backend/src/main/java/com/sharerent/auth/AuthController.java` handles all incoming `/api/v1/auth/...` HTTP requests.
+- **Services (Business Logic):** E.g., `AuthService.java` is where the actual logic lives (sending emails, verifying OTPs).
+- **Repositories (Database Access):** E.g., `UserRepository.java` handles saving and getting data from the database.
+- **Models/Entities:** E.g., `User.java` defines the structure of data saved in the database.
+
+## 4. How the "Forgot Password" Flow Works
+If you ever need to change the forgot password logic:
+1. **Frontend UI:** `LoginActivity.java` shows the email/OTP entry fields.
+2. **Frontend API:** It calls `ShareRentApi.sendForgotPasswordOtp()` and `verifyForgotPasswordOtp()`.
+3. **Backend Controller:** `AuthController.java` receives the POST requests.
+4. **Backend Logic:** `AuthService.sendForgotPasswordOtp()` uses `OtpService` to generate the 6-digit code and `EmailService` to send it.
+
+## 5. How Aadhaar KYC Works
+If you need to change how KYC is approved:
+1. **Frontend:** User uploads files in `VerificationFragment.java`.
+2. **Backend Submission:** `VerificationService.submitAadhaarKyc()` saves the image URLs to AWS S3 and sets status to `SUBMITTED`.
+3. **Admin Review:** The `AdminController.java` provides endpoints for an admin to `approveKyc()` or `rejectKyc()`.
+
+## 6. Email Configuration
+The email sending is configured in the `application.yml` file.
+- **Location:** `backend/src/main/resources/application.yml`
+- It uses the `spring.mail` properties. **Never hardcode passwords in the Java code.**
+
+## 7. How to Run the App Locally
+1. **Start the Backend:** Open the `backend` folder in an IDE (like IntelliJ) or run `./mvnw spring-boot:run` (or `mvn compile` then run) from the terminal.
+2. **Start the Android App:** Open the `android` folder in Android Studio and click the Green "Play" button to run on an emulator or your connected device (like your iQOO Z10x).

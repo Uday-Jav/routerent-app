@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RouteRent</string>
+    <string name="send_otp">Send OTP</string>
+    <string name="verify_otp">Verify OTP</string>
+    <string name="title_home">Home</string>
+    <string name="title_booking">Bookings</string>
+    <string name="title_routeshare">Routes</string>
+    <string name="title_wallet">Wallet</string>
+    <string name="title_profile">Profile</string>
+
+    <!-- Home Screen -->
+    <string name="home_headline">What do you need today?</string>
+    <string name="home_subtext">Rent from students near you</string>
+    <string name="btn_find_rentals">🔍  Find Rentals</string>
+    <string name="btn_offer_route">🚗  Offer Travel Route</string>
+    <string name="section_nearby">Nearby Students</string>
+    <string name="btn_request">Request</string>
+
+    <!-- Categories -->
+    <string name="cat_books">Books</string>
+    <string name="cat_electronics">Electronics</string>
+    <string name="cat_bikes">Bikes</string>
+    <string name="cat_tools">Tools</string>
+    <string name="cat_event">Event Items</string>
+    <string name="cat_room">Room Essentials</string>
+
+    <!-- Route Screen -->
+    <string name="route_headline">Earn by carrying items</string>
+    <string name="route_subtext">Students travelling your route need deliveries</string>
+    <string name="hint_from">From (e.g. Hostel, College)</string>
+    <string name="hint_to">To (e.g. PG, City)</string>
+    <string name="hint_date">Select Date</string>
+    <string name="btn_search_routes">Search Routes</string>
+
+    <!-- Item Detail -->
+    <string name="btn_request_rental">Request Rental</string>
+    <string name="delivery_self_pickup">Self Pickup</string>
+    <string name="delivery_student_carrier">Student Carrier</string>
+    <string name="label_security_deposit">Security Deposit</string>
+    <string name="label_per_day">/day</string>
+    <string name="label_verified_student">Verified Student</string>
+
+    <!-- Trust -->
+    <string name="trust_student_id">Student ID Verified</string>
+    <string name="trust_college_email">College Email Verified</string>
+    <string name="trust_deposit_protected">Deposit Protected</string>
+
+    <!-- Brand -->
+    <string name="tagline">Rent Smart. Travel Smart. Earn Smart.</string>
+</resources>

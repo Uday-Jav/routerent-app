@@ -1,0 +1,198 @@
+package com.sharerent.util;
+
+import android.content.Context;
+
+import androidx.security.crypto.EncryptedSharedPreferences;
+import androidx.security.crypto.MasterKey;
+
+import android.content.SharedPreferences;
+
+/**
+ * SessionManager – stores and retrieves JWT tokens and user session data
+ * using Android's EncryptedSharedPreferences (AES-256-GCM encryption at rest).
+ * Never stores tokens in plain SharedPreferences or SQLite.
+ */
+public class SessionManager {
+
+    private static final String PREF_FILE = "sharerent_session";
+    private static final String KEY_ACCESS = "access_token";
+    private static final String KEY_REFRESH = "refresh_token";
+    private static final String KEY_USER_ID = "user_id";
+    private static final String KEY_PHONE = "user_phone";
+    private static final String KEY_NAME = "user_name";
+    private static final String KEY_PHOTO = "user_photo";
+    private static final String KEY_KYC = "kyc_status";
+    private static final String KEY_ROLE = "user_role";
+    private static final String KEY_EMAIL_VERIFIED = "email_verified";
+    private static final String KEY_AADHAAR_VERIFIED = "aadhaar_verified";
+    private static final long SESSION_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes inactivity
+    private static final String KEY_LAST_ACTIVE = "last_active";
+
+    private final SharedPreferences prefs;
+
+    public SessionManager(Context context) {
+        SharedPreferences temp;
+        try {
+            MasterKey masterKey = new MasterKey.Builder(context)
+                    .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+                    .build();
+
+            temp = EncryptedSharedPreferences.create(
+                    context,
+                    PREF_FILE,
+                    masterKey,
+                    EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                    EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM);
+        } catch (Exception e) {
+            // Fallback should never happen in non-tampered env
+            throw new RuntimeException("Could not initialise secure storage", e);
+        }
+        this.prefs = temp;
+    }
+
+    // ── Token & Session storage ────────────────────────────────────
+
+    public void saveSession(String userId, String phone) {
+        SharedPreferences.Editor editor = prefs.edit();
+        if (userId != null)
+            editor.putString(KEY_USER_ID, userId);
+        if (phone != null)
+            editor.putString(KEY_PHONE, phone);
+        editor.putLong(KEY_LAST_ACTIVE, System.currentTimeMillis());
+        editor.apply();
+    }
+
+    // Deprecated for Firebase flow, kept for backward compat if needed elsewhere
+    public void saveTokens(String accessToken, String refreshToken) {
+        SharedPreferences.Editor editor = prefs.edit();
+        if (accessToken != null)
+            editor.putString(KEY_ACCESS, accessToken);
+        if (refreshToken != null)
+            editor.putString(KEY_REFRESH, refreshToken);
+        editor.putLong(KEY_LAST_ACTIVE, System.currentTimeMillis());
+        editor.apply();
+    }
+
+    public String getAccessToken() {
+        return prefs.getString(KEY_ACCESS, null);
+    }
+
+    public String getRefreshToken() {
+        return prefs.getString(KEY_REFRESH, null);
+    }
+
+    // ── User info ──────────────────────────────────────────────────
+
+    public void saveUser(String userId, String phone, String name,
+            String photo, String kycStatus, String role) {
+        SharedPreferences.Editor editor = prefs.edit();
+        if (userId != null)
+            editor.putString(KEY_USER_ID, userId);
+        if (phone != null)
+            editor.putString(KEY_PHONE, phone);
+        if (name != null)
+            editor.putString(KEY_NAME, name);
+        if (photo != null)
+            editor.putString(KEY_PHOTO, photo);
+        if (kycStatus != null)
+            editor.putString(KEY_KYC, kycStatus);
+        if (role != null)
+            editor.putString(KEY_ROLE, role);
+        editor.apply();
+    }
+
+    public String getUserId() {
+        return prefs.getString(KEY_USER_ID, null);
+    }
+
+    public String getPhone() {
+        return prefs.getString(KEY_PHONE, null);
+    }
+
+    public String getName() {
+        return prefs.getString(KEY_NAME, null);
+    }
+
+    public String getPhoto() {
+        return prefs.getString(KEY_PHOTO, null);
+    }
+
+    public String getKycStatus() {
+        return prefs.getString(KEY_KYC, "PENDING");
+    }
+
+    public String getRole() {
+        return prefs.getString(KEY_ROLE, "USER");
+    }
+
+    public void setName(String name) {
+        prefs.edit().putString(KEY_NAME, name).apply();
+    }
+
+    public void setPhoto(String photo) {
+        prefs.edit().putString(KEY_PHOTO, photo).apply();
+    }
+
+    public void setRole(String role) {
+        prefs.edit().putString(KEY_ROLE, role).apply();
+    }
+
+    public void setKycStatus(String status) {
+        prefs.edit().putString(KEY_KYC, status).apply();
+    }
+
+    // ── Session state ──────────────────────────────────────────────
+
+    /** Returns true if a valid session exists (token present and not timed-out). */
+    public boolean isLoggedIn() {
+        String uid = getUserId();
+        if (uid == null)
+            return false;
+        return !isSessionTimedOut();
+    }
+
+    /**
+     * Refreshes the inactivity timer. Call from onResume() of each
+     * Activity/Fragment.
+     */
+    public void refreshActivity() {
+        prefs.edit().putLong(KEY_LAST_ACTIVE, System.currentTimeMillis()).apply();
+    }
+
+    /** Returns true if the user has been inactive beyond SESSION_TIMEOUT_MS. */
+    public boolean isSessionTimedOut() {
+        long lastActive = prefs.getLong(KEY_LAST_ACTIVE, 0);
+        return (System.currentTimeMillis() - lastActive) > SESSION_TIMEOUT_MS;
+    }
+
+    /** Clears all session data on logout. */
+    public void clearSession() {
+        prefs.edit().clear().apply();
+    }
+
+    public boolean isAdmin() {
+        return "ADMIN".equals(getRole());
+    }
+
+    // ── Verification status ──────────────────────────────────────
+
+    public boolean isEmailVerified() {
+        return prefs.getBoolean(KEY_EMAIL_VERIFIED, false);
+    }
+
+    public void setEmailVerified(boolean verified) {
+        prefs.edit().putBoolean(KEY_EMAIL_VERIFIED, verified).apply();
+    }
+
+    public boolean isAadhaarVerified() {
+        return prefs.getBoolean(KEY_AADHAAR_VERIFIED, false);
+    }
+
+    public void setAadhaarVerified(boolean verified) {
+        prefs.edit().putBoolean(KEY_AADHAAR_VERIFIED, verified).apply();
+    }
+
+    public boolean isFullyVerified() {
+        return isEmailVerified() && isAadhaarVerified();
+    }
+}

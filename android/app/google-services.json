@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "25075509626",
+    "project_id": "shared-rent-bb1ba",
+    "storage_bucket": "shared-rent-bb1ba.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:25075509626:android:d6330556f9f8cadff18ec3",
+        "android_client_info": {
+          "package_name": "com.sharerent"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAKvCnYOv2xMSo8wgQjled_b-uhTVFseb4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

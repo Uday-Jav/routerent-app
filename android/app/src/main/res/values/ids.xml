@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="action_home_to_marketplace" type="id" />
+    <item name="action_home_to_item_detail" type="id" />
+    <item name="action_home_to_create_trip" type="id" />
+    <item name="nav_host_fragment" type="id" />
+    <item name="map" type="id" />
+</resources>

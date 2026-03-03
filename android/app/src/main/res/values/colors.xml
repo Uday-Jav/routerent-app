@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ═══ Gen-Z Light Theme — RouteRent ═══ -->
+
+    <!-- Primary Accent -->
+    <color name="primary_accent">#4ECCA3</color>
+    <color name="primary_accent_dark">#36B58D</color>
+    <color name="accent_secondary">#FF6B6B</color>  <!-- Coral Pop -->
+
+    <!-- Backgrounds -->
+    <color name="bg_dark">#F8FBF9</color>
+    <color name="surface_dark">#FFFFFF</color>
+    <color name="surface_dark_elevated">#F0FDF4</color>
+
+    <!-- Text -->
+    <color name="text_primary">#1A1D27</color>
+    <color name="text_secondary">#6B7280</color>
+    <color name="text_hint">#9CA3AF</color>
+
+    <!-- Trust & Status -->
+    <color name="trust_blue">#3B82F6</color>
+    <color name="accent_amber">#F59E0B</color>
+    <color name="danger">#EF4444</color>
+
+    <!-- Glass / Card Effects -->
+    <color name="glass_border">#E5E7EB</color>
+    <color name="glass_tint">#0A000000</color>
+
+    <!-- Misc -->
+    <color name="success">#22C55E</color>
+    <color name="credit_green">#16DB7B</color>
+    <color name="debit_red">#EF4444</color>
+
+    <!-- Theme required -->
+    <color name="primary_accent_variant">#10B981</color>
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+</resources>
