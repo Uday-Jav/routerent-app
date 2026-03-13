@@ -10,12 +10,15 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 
+import com.sharerent.BuildConfig;
 import com.sharerent.R;
+import com.sharerent.data.model.OtpSendResponse;
 import com.sharerent.data.remote.ApiClient;
 import com.sharerent.data.remote.ShareRentApi;
 import com.sharerent.databinding.ActivityLoginBinding;
 import com.sharerent.ui.main.MainActivity;
 
+import java.util.Locale;
 import java.util.Map;
 
 import retrofit2.Call;
@@ -108,18 +111,17 @@ public class LoginActivity extends AppCompatActivity {
                 case LOADING -> setLoading(true);
                 case SUCCESS -> {
                     setLoading(false);
-                    if ("AUTO_VERIFIED".equals(result.data)) {
-                        Toast.makeText(this, "Number verified automatically!", Toast.LENGTH_SHORT).show();
-                    } else if ("CODE_SENT".equals(result.data)) {
+                    OtpSendResponse payload = result.data;
+                    if (payload != null) {
                         otpSent = true;
-                        identifier = binding.etPhone.getText().toString().trim();
-                        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(identifier).matches()
-                                && !identifier.startsWith("+")) {
-                            identifier = "+91" + identifier;
-                        }
+                        identifier = normalizeIdentifier(binding.etPhone.getText().toString());
                         showOtpStep();
+                        maybeShowDebugOtp(payload);
                         startResendTimer();
-                        Toast.makeText(this, "OTP sent to " + identifier, Toast.LENGTH_SHORT).show();
+                        String toastMessage = payload.message != null && !payload.message.isBlank()
+                                ? payload.message
+                                : "OTP sent to " + identifier;
+                        Toast.makeText(this, toastMessage, Toast.LENGTH_SHORT).show();
                     }
                 }
                 case ERROR -> {
@@ -151,7 +153,7 @@ public class LoginActivity extends AppCompatActivity {
     // ── Login Actions ──────────────────────────────────────────────────────────
 
     private void handleSendOtp() {
-        identifier = binding.etPhone.getText().toString().trim();
+        identifier = normalizeIdentifier(binding.etPhone.getText().toString());
         if (TextUtils.isEmpty(identifier)) {
             binding.tilPhone.setError("Enter email or phone number");
             return;
@@ -161,12 +163,9 @@ public class LoginActivity extends AppCompatActivity {
         if (android.util.Patterns.EMAIL_ADDRESS.matcher(identifier).matches()) {
             viewModel.sendOtp(null, identifier, this);
         } else {
-            if (identifier.length() < 10) {
+            if (!isValidPhone(identifier)) {
                 binding.tilPhone.setError("Enter a valid phone number");
                 return;
-            }
-            if (!identifier.startsWith("+")) {
-                identifier = "+91" + identifier;
             }
             viewModel.sendOtp(identifier, null, this);
         }
@@ -231,12 +230,7 @@ public class LoginActivity extends AppCompatActivity {
                     Toast.makeText(LoginActivity.this, "Verification code sent to " + email, Toast.LENGTH_SHORT)
                             .show();
                 } else {
-                    String msg = "Failed to send code";
-                    try {
-                        if (response.errorBody() != null)
-                            msg = response.errorBody().string();
-                    } catch (Exception ignored) {
-                    }
+                    String msg = ApiClient.getErrorMessage(response);
                     showError(msg);
                 }
             }
@@ -274,12 +268,7 @@ public class LoginActivity extends AppCompatActivity {
                             // Pre-fill the email field for easy login
                             binding.etPhone.setText(email);
                         } else {
-                            String msg = "Invalid or expired code";
-                            try {
-                                if (response.errorBody() != null)
-                                    msg = response.errorBody().string();
-                            } catch (Exception ignored) {
-                            }
+                            String msg = ApiClient.getErrorMessage(response);
                             showError(msg);
                         }
                     }
@@ -343,6 +332,14 @@ public class LoginActivity extends AppCompatActivity {
         }
     }
 
+    private void maybeShowDebugOtp(OtpSendResponse payload) {
+        if (!BuildConfig.DEBUG || payload == null || payload.debugOtp == null || payload.debugOtp.isBlank()) {
+            return;
+        }
+        binding.etOtp.setText(payload.debugOtp);
+        Toast.makeText(this, "Debug OTP: " + payload.debugOtp, Toast.LENGTH_LONG).show();
+    }
+
     // ── Helpers ────────────────────────────────────────────────────────────────
 
     private void setLoading(boolean loading) {
@@ -360,6 +357,38 @@ public class LoginActivity extends AppCompatActivity {
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
         finish();
+    }
+
+    private String normalizeIdentifier(String rawIdentifier) {
+        String trimmed = rawIdentifier != null ? rawIdentifier.trim() : "";
+        if (trimmed.isEmpty()) {
+            return "";
+        }
+
+        if (android.util.Patterns.EMAIL_ADDRESS.matcher(trimmed).matches()) {
+            return trimmed.toLowerCase(Locale.US);
+        }
+
+        return normalizePhone(trimmed);
+    }
+
+    private String normalizePhone(String rawPhone) {
+        boolean hasLeadingPlus = rawPhone.startsWith("+");
+        String digitsOnly = rawPhone.replaceAll("\\D", "");
+        if (digitsOnly.isEmpty()) {
+            return "";
+        }
+        if (hasLeadingPlus) {
+            return "+" + digitsOnly;
+        }
+        if (digitsOnly.length() == 10) {
+            return "+91" + digitsOnly;
+        }
+        return digitsOnly;
+    }
+
+    private boolean isValidPhone(String phone) {
+        return phone != null && phone.matches("^\\+?[0-9]{10,15}$");
     }
 
     @Override
