@@ -1,0 +1,47 @@
+{
+  "name": "escrow-payment",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Escrow-based payment system for student rentals and ride sharing using Express, PostgreSQL, Razorpay, and a React/Tailwind dashboard prototype.",
+  "main": "src/app.js",
+  "scripts": {
+    "dev": "concurrently \"npm run dev:api\" \"npm run dev:ui\"",
+    "dev:api": "nodemon src/app.js",
+    "dev:ui": "vite --config ui/vite.config.js",
+    "start": "node src/app.js",
+    "migrate": "node scripts/migrate.js",
+    "build:ui": "vite build --config ui/vite.config.js",
+    "preview:ui": "vite preview --config ui/vite.config.js",
+    "test": "node --test ./tests/*.test.js"
+  },
+  "dependencies": {
+    "axios": "^1.11.0",
+    "bcryptjs": "^3.0.2",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.1",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.4.1",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "lucide-react": "^0.544.0",
+    "node-cron": "^4.2.1",
+    "pg": "^8.16.3",
+    "pino": "^9.9.0",
+    "pino-pretty": "^13.1.1",
+    "razorpay": "^2.9.6",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^7.8.2",
+    "uuid": "^11.1.0",
+    "zod": "^4.1.5"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^5.0.2",
+    "autoprefixer": "^10.4.21",
+    "concurrently": "^9.2.1",
+    "nodemon": "^3.1.10",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^3.4.17",
+    "vite": "^7.1.5"
+  }
+}
