@@ -1,6 +1,0 @@
-node_modules/
-dist/
-ui/dist/
-.env
-coverage/
-npm-debug.log*
