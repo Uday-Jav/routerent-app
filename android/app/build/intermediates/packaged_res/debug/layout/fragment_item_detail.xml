@@ -21,13 +21,27 @@
                 android:layout_width="match_parent"
                 android:layout_height="300dp">
 
-                <ImageView
-                    android:id="@+id/ivItemImage"
+                <androidx.viewpager2.widget.ViewPager2
+                    android:id="@+id/vpItemImages"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:src="@android:drawable/ic_menu_gallery"
-                    android:scaleType="centerCrop"
                     android:background="@color/surface_dark" />
+
+                <!-- Image Counter Badge -->
+                <TextView
+                    android:id="@+id/tvImageCounter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="top|end"
+                    android:layout_margin="16dp"
+                    android:background="@drawable/bg_glass_card"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="6dp"
+                    android:textColor="@color/white"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:text="1/1"
+                    android:visibility="gone" />
 
                 <!-- Back Button -->
                 <androidx.cardview.widget.CardView
@@ -138,7 +152,7 @@
                             android:layout_marginStart="6dp" />
                     </LinearLayout>
 
-                    <!-- College Name -->
+                    <!-- College Name & UID -->
                     <TextView
                         android:id="@+id/tvCollegeName"
                         android:layout_width="wrap_content"
@@ -147,32 +161,86 @@
                         android:textColor="@color/text_secondary"
                         android:textSize="13sp"
                         android:layout_marginTop="2dp" />
+
+                    <TextView
+                        android:id="@+id/tvStudentUid"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="UID: ---"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="11sp"
+                        android:layout_marginTop="1dp" />
                 </LinearLayout>
 
-                <!-- Rating -->
+                <!-- Rating & Call -->
                 <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:background="@drawable/bg_glass_card"
-                    android:paddingHorizontal="12dp"
-                    android:paddingVertical="6dp">
+                    android:gravity="center_vertical">
 
-                    <ImageView
-                        android:layout_width="16dp"
-                        android:layout_height="16dp"
-                        android:src="@drawable/ic_star_rating" />
-
-                    <TextView
-                        android:id="@+id/tvRating"
+                    <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="4.8"
-                        android:textColor="@color/accent_amber"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
-                        android:layout_marginStart="4dp" />
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:background="@drawable/bg_glass_card"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="6dp">
+
+                        <ImageView
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:src="@drawable/ic_star_rating" />
+
+                        <TextView
+                            android:id="@+id/tvRating"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="4.8"
+                            android:textColor="@color/accent_amber"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            android:layout_marginStart="4dp" />
+                    </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnChatOwner"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:layout_marginStart="8dp"
+                        android:padding="0dp"
+                        android:insetLeft="0dp"
+                        android:insetTop="0dp"
+                        android:insetRight="0dp"
+                        android:insetBottom="0dp"
+                        app:icon="@drawable/ic_chat"
+                        app:iconGravity="textStart"
+                        app:iconPadding="0dp"
+                        app:iconSize="18dp"
+                        app:iconTint="@color/primary_accent"
+                        app:strokeColor="@color/glass_border"
+                        app:shapeAppearanceOverlay="@style/ShapeAppearance.MaterialComponents.SmallComponent" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnCallOwner"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:layout_marginStart="8dp"
+                        android:padding="0dp"
+                        android:insetLeft="0dp"
+                        android:insetTop="0dp"
+                        android:insetRight="0dp"
+                        android:insetBottom="0dp"
+                        app:icon="@android:drawable/stat_sys_phone_call"
+                        app:iconGravity="textStart"
+                        app:iconPadding="0dp"
+                        app:iconSize="20dp"
+                        app:iconTint="@color/primary_accent"
+                        app:strokeColor="@color/primary_accent"
+                        app:shapeAppearanceOverlay="@style/ShapeAppearance.MaterialComponents.SmallComponent" />
                 </LinearLayout>
             </LinearLayout>
 

@@ -1,6 +1,6 @@
 package com.sharerent.util;
 
-import org.osmdroid.util.GeoPoint;
+import com.google.android.gms.maps.model.LatLng;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -11,8 +11,8 @@ public class PolylineDecoder {
      * Copied from Google Maps Android API Utility Library to avoid extra
      * dependencies.
      */
-    public static List<GeoPoint> decodePoly(String encoded) {
-        List<GeoPoint> poly = new ArrayList<>();
+    public static List<LatLng> decodePoly(String encoded) {
+        List<LatLng> poly = new ArrayList<>();
         int index = 0, len = encoded.length();
         int lat = 0, lng = 0;
 
@@ -36,7 +36,7 @@ public class PolylineDecoder {
             int dlng = ((result & 1) != 0 ? ~(result >> 1) : (result >> 1));
             lng += dlng;
 
-            GeoPoint p = new GeoPoint((((double) lat / 1E5)),
+            LatLng p = new LatLng((((double) lat / 1E5)),
                     (((double) lng / 1E5)));
             poly.add(p);
         }

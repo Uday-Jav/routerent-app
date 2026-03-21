@@ -9,15 +9,13 @@
     <string name="title_wallet">Wallet</string>
     <string name="title_profile">Profile</string>
 
-    <!-- Home Screen -->
-    <string name="home_headline">What do you need today?</string>
-    <string name="home_subtext">Rent from students near you</string>
-    <string name="btn_find_rentals">🔍  Find Rentals</string>
-    <string name="btn_offer_route">🚗  Offer Travel Route</string>
-    <string name="section_nearby">Nearby Students</string>
+    <string name="home_headline">Find, Rent, and Earn Nearby</string>
+    <string name="home_subtext">Trusted student rentals with instant request flow</string>
+    <string name="btn_find_rentals">Find Rentals</string>
+    <string name="btn_offer_route">Offer Travel Route</string>
+    <string name="section_nearby">Trending Near You</string>
     <string name="btn_request">Request</string>
 
-    <!-- Categories -->
     <string name="cat_books">Books</string>
     <string name="cat_electronics">Electronics</string>
     <string name="cat_bikes">Bikes</string>
@@ -25,7 +23,6 @@
     <string name="cat_event">Event Items</string>
     <string name="cat_room">Room Essentials</string>
 
-    <!-- Route Screen -->
     <string name="route_headline">Earn by carrying items</string>
     <string name="route_subtext">Students travelling your route need deliveries</string>
     <string name="hint_from">From (e.g. Hostel, College)</string>
@@ -33,7 +30,6 @@
     <string name="hint_date">Select Date</string>
     <string name="btn_search_routes">Search Routes</string>
 
-    <!-- Item Detail -->
     <string name="btn_request_rental">Request Rental</string>
     <string name="delivery_self_pickup">Self Pickup</string>
     <string name="delivery_student_carrier">Student Carrier</string>
@@ -41,11 +37,55 @@
     <string name="label_per_day">/day</string>
     <string name="label_verified_student">Verified Student</string>
 
-    <!-- Trust -->
     <string name="trust_student_id">Student ID Verified</string>
     <string name="trust_college_email">College Email Verified</string>
     <string name="trust_deposit_protected">Deposit Protected</string>
 
-    <!-- Brand -->
     <string name="tagline">Rent Smart. Travel Smart. Earn Smart.</string>
+
+    <string name="admin_dashboard_title">Admin Command Center</string>
+    <string name="admin_pending_kyc">Pending KYC Verifications</string>
+    <string name="admin_open_flags">Open Fraud Flags</string>
+    <string name="admin_ads_section">Ad Templates</string>
+    <string name="admin_no_kyc">No pending KYC requests</string>
+    <string name="admin_no_flags">No open fraud flags</string>
+    <string name="admin_no_ads">No ad templates yet</string>
+    <string name="admin_refresh">Refresh Dashboard</string>
+    <string name="admin_create_ad">Create Ad Template</string>
+    <string name="admin_users_label">Users</string>
+    <string name="admin_items_label">Items</string>
+    <string name="admin_ads_label">Active Ads</string>
+    <string name="admin_ad_sponsored">Sponsored</string>
+
+    <string name="login_title">Sign in securely</string>
+    <string name="login_subtitle">Use email or phone OTP to access bookings, listings, and wallet features.</string>
+    <string name="login_card_title">Welcome back</string>
+    <string name="login_card_subtitle">Pick a channel, request your OTP, then verify it in one step.</string>
+    <string name="login_method_phone">Phone</string>
+    <string name="login_method_email">Email</string>
+    <string name="login_phone_hint">Phone number</string>
+    <string name="login_email_hint">Email address</string>
+    <string name="login_otp_hint">6-digit OTP</string>
+    <string name="login_primary_request">Send OTP</string>
+    <string name="login_primary_verify">Verify and Continue</string>
+    <string name="login_change_identifier">Change</string>
+    <string name="login_resend">Resend OTP</string>
+    <string name="login_code_sent_title">Code sent</string>
+    <string name="login_initial_title">Choose how to continue</string>
+    <string name="login_initial_message">We send a one-time code that expires in 5 minutes. Tokens stay encrypted on-device.</string>
+    <string name="login_phone_state_message">We will text a one-time code to your phone. Resend stays locked for 30 seconds.</string>
+    <string name="login_email_state_message">We will email a one-time code to your inbox. Check spam if it does not arrive.</string>
+    <string name="login_loading">Contacting ShareRent…</string>
+    <string name="login_security_footer">Protected with OTP retry limits, encrypted token storage, and secure transport.</string>
+    <string name="login_error_title_generic">Something went wrong</string>
+    <string name="login_error_title_network">Network issue</string>
+    <string name="login_error_title_otp">Incorrect code</string>
+    <string name="login_error_title_limit">Too many attempts</string>
+    <string name="login_sms_consent_denied">SMS auto-fill was skipped. Enter the OTP manually.</string>
+    <string name="login_phone_chip">Phone OTP</string>
+    <string name="login_email_chip">Email OTP</string>
+    <string name="login_secure_chip">Encrypted tokens</string>
+    <string name="login_destination_prefix">Sent to %1$s</string>
+    <string name="login_resend_countdown">Resend in %1$02d:%2$02d</string>
+    <string name="login_resend_ready">You can request a new OTP now.</string>
 </resources>

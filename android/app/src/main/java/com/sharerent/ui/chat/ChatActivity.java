@@ -11,6 +11,10 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.sharerent.databinding.ActivityChatBinding;
+import com.sharerent.util.SessionManager;
+
+import android.os.Handler;
+import android.os.Looper;
 
 /**
  * ChatActivity — real-time encrypted chat between renter and owner.
@@ -28,6 +32,9 @@ public class ChatActivity extends AppCompatActivity {
     private String otherUserId;
     private String otherUserName;
     private String bookingId;
+    
+    private Handler pollingHandler = new Handler(Looper.getMainLooper());
+    private Runnable pollingRunnable;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -49,9 +56,37 @@ public class ChatActivity extends AppCompatActivity {
 
         viewModel = new ViewModelProvider(this).get(ChatViewModel.class);
         observeMessages();
+        
+        SessionManager sessionManager = new SessionManager(this);
+        adapter.setCurrentUserId(sessionManager.getUserId());
+        
         viewModel.loadMessages(otherUserId, bookingId);
 
         binding.btnSend.setOnClickListener(v -> sendMessage());
+        
+        setupPolling();
+    }
+
+    private void setupPolling() {
+        pollingRunnable = new Runnable() {
+            @Override
+            public void run() {
+                viewModel.loadMessages(otherUserId, bookingId);
+                pollingHandler.postDelayed(this, 5000); // Poll every 5 seconds
+            }
+        };
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        pollingHandler.post(pollingRunnable);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        pollingHandler.removeCallbacks(pollingRunnable);
     }
 
     private void setupToolbar() {

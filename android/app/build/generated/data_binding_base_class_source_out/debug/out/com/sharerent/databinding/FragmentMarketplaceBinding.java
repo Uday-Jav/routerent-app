@@ -4,6 +4,8 @@ package com.sharerent.databinding;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.Toolbar;
@@ -12,6 +14,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewbinding.ViewBinding;
 import androidx.viewbinding.ViewBindings;
 import com.facebook.shimmer.ShimmerFrameLayout;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 import com.sharerent.R;
 import java.lang.NullPointerException;
@@ -23,10 +26,19 @@ public final class FragmentMarketplaceBinding implements ViewBinding {
   private final ConstraintLayout rootView;
 
   @NonNull
+  public final MaterialButton btnMarketplaceRetry;
+
+  @NonNull
   public final LayoutEmptyStateBinding emptyState;
 
   @NonNull
   public final ExtendedFloatingActionButton fabAddItem;
+
+  @NonNull
+  public final LinearLayout layoutMarketplaceError;
+
+  @NonNull
+  public final LayoutOfflineStateBinding offlineState;
 
   @NonNull
   public final RecyclerView rvItems;
@@ -37,16 +49,25 @@ public final class FragmentMarketplaceBinding implements ViewBinding {
   @NonNull
   public final Toolbar toolbar;
 
+  @NonNull
+  public final TextView tvMarketplaceError;
+
   private FragmentMarketplaceBinding(@NonNull ConstraintLayout rootView,
-      @NonNull LayoutEmptyStateBinding emptyState, @NonNull ExtendedFloatingActionButton fabAddItem,
+      @NonNull MaterialButton btnMarketplaceRetry, @NonNull LayoutEmptyStateBinding emptyState,
+      @NonNull ExtendedFloatingActionButton fabAddItem,
+      @NonNull LinearLayout layoutMarketplaceError, @NonNull LayoutOfflineStateBinding offlineState,
       @NonNull RecyclerView rvItems, @NonNull ShimmerFrameLayout shimmerViewContainer,
-      @NonNull Toolbar toolbar) {
+      @NonNull Toolbar toolbar, @NonNull TextView tvMarketplaceError) {
     this.rootView = rootView;
+    this.btnMarketplaceRetry = btnMarketplaceRetry;
     this.emptyState = emptyState;
     this.fabAddItem = fabAddItem;
+    this.layoutMarketplaceError = layoutMarketplaceError;
+    this.offlineState = offlineState;
     this.rvItems = rvItems;
     this.shimmerViewContainer = shimmerViewContainer;
     this.toolbar = toolbar;
+    this.tvMarketplaceError = tvMarketplaceError;
   }
 
   @Override
@@ -76,6 +97,12 @@ public final class FragmentMarketplaceBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
+      id = R.id.btnMarketplaceRetry;
+      MaterialButton btnMarketplaceRetry = ViewBindings.findChildViewById(rootView, id);
+      if (btnMarketplaceRetry == null) {
+        break missingId;
+      }
+
       id = R.id.emptyState;
       View emptyState = ViewBindings.findChildViewById(rootView, id);
       if (emptyState == null) {
@@ -88,6 +115,19 @@ public final class FragmentMarketplaceBinding implements ViewBinding {
       if (fabAddItem == null) {
         break missingId;
       }
+
+      id = R.id.layoutMarketplaceError;
+      LinearLayout layoutMarketplaceError = ViewBindings.findChildViewById(rootView, id);
+      if (layoutMarketplaceError == null) {
+        break missingId;
+      }
+
+      id = R.id.offlineState;
+      View offlineState = ViewBindings.findChildViewById(rootView, id);
+      if (offlineState == null) {
+        break missingId;
+      }
+      LayoutOfflineStateBinding binding_offlineState = LayoutOfflineStateBinding.bind(offlineState);
 
       id = R.id.rvItems;
       RecyclerView rvItems = ViewBindings.findChildViewById(rootView, id);
@@ -107,8 +147,15 @@ public final class FragmentMarketplaceBinding implements ViewBinding {
         break missingId;
       }
 
-      return new FragmentMarketplaceBinding((ConstraintLayout) rootView, binding_emptyState,
-          fabAddItem, rvItems, shimmerViewContainer, toolbar);
+      id = R.id.tvMarketplaceError;
+      TextView tvMarketplaceError = ViewBindings.findChildViewById(rootView, id);
+      if (tvMarketplaceError == null) {
+        break missingId;
+      }
+
+      return new FragmentMarketplaceBinding((ConstraintLayout) rootView, btnMarketplaceRetry,
+          binding_emptyState, fabAddItem, layoutMarketplaceError, binding_offlineState, rvItems,
+          shimmerViewContainer, toolbar, tvMarketplaceError);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

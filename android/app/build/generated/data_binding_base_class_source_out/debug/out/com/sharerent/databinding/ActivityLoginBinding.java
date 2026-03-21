@@ -4,16 +4,19 @@ package com.sharerent.databinding;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.coordinatorlayout.widget.CoordinatorLayout;
+import androidx.core.widget.NestedScrollView;
 import androidx.viewbinding.ViewBinding;
 import androidx.viewbinding.ViewBindings;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.button.MaterialButtonToggleGroup;
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.sharerent.R;
@@ -23,37 +26,43 @@ import java.lang.String;
 
 public final class ActivityLoginBinding implements ViewBinding {
   @NonNull
-  private final CoordinatorLayout rootView;
+  private final FrameLayout rootView;
 
   @NonNull
-  public final Button btnEditPhone;
+  public final MaterialButton btnChangeIdentifier;
 
   @NonNull
-  public final MaterialButton btnForgotAction;
+  public final MaterialButton btnMethodEmail;
+
+  @NonNull
+  public final MaterialButton btnMethodPhone;
 
   @NonNull
   public final MaterialButton btnPrimary;
 
   @NonNull
-  public final Button btnResend;
+  public final MaterialButton btnResend;
 
   @NonNull
-  public final LinearLayout containerForgotPassword;
+  public final MaterialButton btnRetryError;
 
   @NonNull
-  public final LinearLayout containerOtp;
+  public final MaterialCardView cardAuth;
 
   @NonNull
-  public final LinearLayout containerPhone;
+  public final MaterialCardView cardError;
 
   @NonNull
-  public final TextInputEditText etForgotEmail;
+  public final MaterialCardView cardState;
 
   @NonNull
-  public final TextInputEditText etForgotOtp;
+  public final ChipGroup chipGroupHighlights;
 
   @NonNull
-  public final TextInputEditText etName;
+  public final FrameLayout errorIconContainer;
+
+  @NonNull
+  public final TextInputEditText etEmail;
 
   @NonNull
   public final TextInputEditText etOtp;
@@ -62,13 +71,25 @@ public final class ActivityLoginBinding implements ViewBinding {
   public final TextInputEditText etPhone;
 
   @NonNull
-  public final ProgressBar progressBar;
+  public final LinearLayout groupContactEntry;
 
   @NonNull
-  public final TextInputLayout tilForgotEmail;
+  public final LinearLayout groupOtp;
 
   @NonNull
-  public final TextInputLayout tilForgotOtp;
+  public final ImageView ivStateIcon;
+
+  @NonNull
+  public final LinearLayout loadingOverlay;
+
+  @NonNull
+  public final NestedScrollView loginScrollView;
+
+  @NonNull
+  public final FrameLayout stateIconContainer;
+
+  @NonNull
+  public final TextInputLayout tilEmail;
 
   @NonNull
   public final TextInputLayout tilOtp;
@@ -77,51 +98,101 @@ public final class ActivityLoginBinding implements ViewBinding {
   public final TextInputLayout tilPhone;
 
   @NonNull
-  public final TextView tvBackToLogin;
+  public final MaterialButtonToggleGroup toggleLoginMethod;
 
   @NonNull
-  public final TextView tvForgotPassword;
+  public final TextView tvCardSubtitle;
 
   @NonNull
-  public final TextView tvPhoneDisplay;
+  public final TextView tvCardTitle;
 
-  private ActivityLoginBinding(@NonNull CoordinatorLayout rootView, @NonNull Button btnEditPhone,
-      @NonNull MaterialButton btnForgotAction, @NonNull MaterialButton btnPrimary,
-      @NonNull Button btnResend, @NonNull LinearLayout containerForgotPassword,
-      @NonNull LinearLayout containerOtp, @NonNull LinearLayout containerPhone,
-      @NonNull TextInputEditText etForgotEmail, @NonNull TextInputEditText etForgotOtp,
-      @NonNull TextInputEditText etName, @NonNull TextInputEditText etOtp,
-      @NonNull TextInputEditText etPhone, @NonNull ProgressBar progressBar,
-      @NonNull TextInputLayout tilForgotEmail, @NonNull TextInputLayout tilForgotOtp,
-      @NonNull TextInputLayout tilOtp, @NonNull TextInputLayout tilPhone,
-      @NonNull TextView tvBackToLogin, @NonNull TextView tvForgotPassword,
-      @NonNull TextView tvPhoneDisplay) {
+  @NonNull
+  public final TextView tvDestination;
+
+  @NonNull
+  public final TextView tvErrorMessage;
+
+  @NonNull
+  public final TextView tvErrorTitle;
+
+  @NonNull
+  public final TextView tvResendCountdown;
+
+  @NonNull
+  public final TextView tvScreenSubtitle;
+
+  @NonNull
+  public final TextView tvScreenTitle;
+
+  @NonNull
+  public final TextView tvSecurityFooter;
+
+  @NonNull
+  public final TextView tvStateBody;
+
+  @NonNull
+  public final TextView tvStateTitle;
+
+  private ActivityLoginBinding(@NonNull FrameLayout rootView,
+      @NonNull MaterialButton btnChangeIdentifier, @NonNull MaterialButton btnMethodEmail,
+      @NonNull MaterialButton btnMethodPhone, @NonNull MaterialButton btnPrimary,
+      @NonNull MaterialButton btnResend, @NonNull MaterialButton btnRetryError,
+      @NonNull MaterialCardView cardAuth, @NonNull MaterialCardView cardError,
+      @NonNull MaterialCardView cardState, @NonNull ChipGroup chipGroupHighlights,
+      @NonNull FrameLayout errorIconContainer, @NonNull TextInputEditText etEmail,
+      @NonNull TextInputEditText etOtp, @NonNull TextInputEditText etPhone,
+      @NonNull LinearLayout groupContactEntry, @NonNull LinearLayout groupOtp,
+      @NonNull ImageView ivStateIcon, @NonNull LinearLayout loadingOverlay,
+      @NonNull NestedScrollView loginScrollView, @NonNull FrameLayout stateIconContainer,
+      @NonNull TextInputLayout tilEmail, @NonNull TextInputLayout tilOtp,
+      @NonNull TextInputLayout tilPhone, @NonNull MaterialButtonToggleGroup toggleLoginMethod,
+      @NonNull TextView tvCardSubtitle, @NonNull TextView tvCardTitle,
+      @NonNull TextView tvDestination, @NonNull TextView tvErrorMessage,
+      @NonNull TextView tvErrorTitle, @NonNull TextView tvResendCountdown,
+      @NonNull TextView tvScreenSubtitle, @NonNull TextView tvScreenTitle,
+      @NonNull TextView tvSecurityFooter, @NonNull TextView tvStateBody,
+      @NonNull TextView tvStateTitle) {
     this.rootView = rootView;
-    this.btnEditPhone = btnEditPhone;
-    this.btnForgotAction = btnForgotAction;
+    this.btnChangeIdentifier = btnChangeIdentifier;
+    this.btnMethodEmail = btnMethodEmail;
+    this.btnMethodPhone = btnMethodPhone;
     this.btnPrimary = btnPrimary;
     this.btnResend = btnResend;
-    this.containerForgotPassword = containerForgotPassword;
-    this.containerOtp = containerOtp;
-    this.containerPhone = containerPhone;
-    this.etForgotEmail = etForgotEmail;
-    this.etForgotOtp = etForgotOtp;
-    this.etName = etName;
+    this.btnRetryError = btnRetryError;
+    this.cardAuth = cardAuth;
+    this.cardError = cardError;
+    this.cardState = cardState;
+    this.chipGroupHighlights = chipGroupHighlights;
+    this.errorIconContainer = errorIconContainer;
+    this.etEmail = etEmail;
     this.etOtp = etOtp;
     this.etPhone = etPhone;
-    this.progressBar = progressBar;
-    this.tilForgotEmail = tilForgotEmail;
-    this.tilForgotOtp = tilForgotOtp;
+    this.groupContactEntry = groupContactEntry;
+    this.groupOtp = groupOtp;
+    this.ivStateIcon = ivStateIcon;
+    this.loadingOverlay = loadingOverlay;
+    this.loginScrollView = loginScrollView;
+    this.stateIconContainer = stateIconContainer;
+    this.tilEmail = tilEmail;
     this.tilOtp = tilOtp;
     this.tilPhone = tilPhone;
-    this.tvBackToLogin = tvBackToLogin;
-    this.tvForgotPassword = tvForgotPassword;
-    this.tvPhoneDisplay = tvPhoneDisplay;
+    this.toggleLoginMethod = toggleLoginMethod;
+    this.tvCardSubtitle = tvCardSubtitle;
+    this.tvCardTitle = tvCardTitle;
+    this.tvDestination = tvDestination;
+    this.tvErrorMessage = tvErrorMessage;
+    this.tvErrorTitle = tvErrorTitle;
+    this.tvResendCountdown = tvResendCountdown;
+    this.tvScreenSubtitle = tvScreenSubtitle;
+    this.tvScreenTitle = tvScreenTitle;
+    this.tvSecurityFooter = tvSecurityFooter;
+    this.tvStateBody = tvStateBody;
+    this.tvStateTitle = tvStateTitle;
   }
 
   @Override
   @NonNull
-  public CoordinatorLayout getRoot() {
+  public FrameLayout getRoot() {
     return rootView;
   }
 
@@ -146,15 +217,21 @@ public final class ActivityLoginBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
-      id = R.id.btnEditPhone;
-      Button btnEditPhone = ViewBindings.findChildViewById(rootView, id);
-      if (btnEditPhone == null) {
+      id = R.id.btnChangeIdentifier;
+      MaterialButton btnChangeIdentifier = ViewBindings.findChildViewById(rootView, id);
+      if (btnChangeIdentifier == null) {
         break missingId;
       }
 
-      id = R.id.btnForgotAction;
-      MaterialButton btnForgotAction = ViewBindings.findChildViewById(rootView, id);
-      if (btnForgotAction == null) {
+      id = R.id.btnMethodEmail;
+      MaterialButton btnMethodEmail = ViewBindings.findChildViewById(rootView, id);
+      if (btnMethodEmail == null) {
+        break missingId;
+      }
+
+      id = R.id.btnMethodPhone;
+      MaterialButton btnMethodPhone = ViewBindings.findChildViewById(rootView, id);
+      if (btnMethodPhone == null) {
         break missingId;
       }
 
@@ -165,44 +242,50 @@ public final class ActivityLoginBinding implements ViewBinding {
       }
 
       id = R.id.btnResend;
-      Button btnResend = ViewBindings.findChildViewById(rootView, id);
+      MaterialButton btnResend = ViewBindings.findChildViewById(rootView, id);
       if (btnResend == null) {
         break missingId;
       }
 
-      id = R.id.containerForgotPassword;
-      LinearLayout containerForgotPassword = ViewBindings.findChildViewById(rootView, id);
-      if (containerForgotPassword == null) {
+      id = R.id.btnRetryError;
+      MaterialButton btnRetryError = ViewBindings.findChildViewById(rootView, id);
+      if (btnRetryError == null) {
         break missingId;
       }
 
-      id = R.id.containerOtp;
-      LinearLayout containerOtp = ViewBindings.findChildViewById(rootView, id);
-      if (containerOtp == null) {
+      id = R.id.cardAuth;
+      MaterialCardView cardAuth = ViewBindings.findChildViewById(rootView, id);
+      if (cardAuth == null) {
         break missingId;
       }
 
-      id = R.id.containerPhone;
-      LinearLayout containerPhone = ViewBindings.findChildViewById(rootView, id);
-      if (containerPhone == null) {
+      id = R.id.cardError;
+      MaterialCardView cardError = ViewBindings.findChildViewById(rootView, id);
+      if (cardError == null) {
         break missingId;
       }
 
-      id = R.id.etForgotEmail;
-      TextInputEditText etForgotEmail = ViewBindings.findChildViewById(rootView, id);
-      if (etForgotEmail == null) {
+      id = R.id.cardState;
+      MaterialCardView cardState = ViewBindings.findChildViewById(rootView, id);
+      if (cardState == null) {
         break missingId;
       }
 
-      id = R.id.etForgotOtp;
-      TextInputEditText etForgotOtp = ViewBindings.findChildViewById(rootView, id);
-      if (etForgotOtp == null) {
+      id = R.id.chipGroupHighlights;
+      ChipGroup chipGroupHighlights = ViewBindings.findChildViewById(rootView, id);
+      if (chipGroupHighlights == null) {
         break missingId;
       }
 
-      id = R.id.etName;
-      TextInputEditText etName = ViewBindings.findChildViewById(rootView, id);
-      if (etName == null) {
+      id = R.id.errorIconContainer;
+      FrameLayout errorIconContainer = ViewBindings.findChildViewById(rootView, id);
+      if (errorIconContainer == null) {
+        break missingId;
+      }
+
+      id = R.id.etEmail;
+      TextInputEditText etEmail = ViewBindings.findChildViewById(rootView, id);
+      if (etEmail == null) {
         break missingId;
       }
 
@@ -218,21 +301,45 @@ public final class ActivityLoginBinding implements ViewBinding {
         break missingId;
       }
 
-      id = R.id.progressBar;
-      ProgressBar progressBar = ViewBindings.findChildViewById(rootView, id);
-      if (progressBar == null) {
+      id = R.id.groupContactEntry;
+      LinearLayout groupContactEntry = ViewBindings.findChildViewById(rootView, id);
+      if (groupContactEntry == null) {
         break missingId;
       }
 
-      id = R.id.tilForgotEmail;
-      TextInputLayout tilForgotEmail = ViewBindings.findChildViewById(rootView, id);
-      if (tilForgotEmail == null) {
+      id = R.id.groupOtp;
+      LinearLayout groupOtp = ViewBindings.findChildViewById(rootView, id);
+      if (groupOtp == null) {
         break missingId;
       }
 
-      id = R.id.tilForgotOtp;
-      TextInputLayout tilForgotOtp = ViewBindings.findChildViewById(rootView, id);
-      if (tilForgotOtp == null) {
+      id = R.id.ivStateIcon;
+      ImageView ivStateIcon = ViewBindings.findChildViewById(rootView, id);
+      if (ivStateIcon == null) {
+        break missingId;
+      }
+
+      id = R.id.loadingOverlay;
+      LinearLayout loadingOverlay = ViewBindings.findChildViewById(rootView, id);
+      if (loadingOverlay == null) {
+        break missingId;
+      }
+
+      id = R.id.loginScrollView;
+      NestedScrollView loginScrollView = ViewBindings.findChildViewById(rootView, id);
+      if (loginScrollView == null) {
+        break missingId;
+      }
+
+      id = R.id.stateIconContainer;
+      FrameLayout stateIconContainer = ViewBindings.findChildViewById(rootView, id);
+      if (stateIconContainer == null) {
+        break missingId;
+      }
+
+      id = R.id.tilEmail;
+      TextInputLayout tilEmail = ViewBindings.findChildViewById(rootView, id);
+      if (tilEmail == null) {
         break missingId;
       }
 
@@ -248,28 +355,85 @@ public final class ActivityLoginBinding implements ViewBinding {
         break missingId;
       }
 
-      id = R.id.tvBackToLogin;
-      TextView tvBackToLogin = ViewBindings.findChildViewById(rootView, id);
-      if (tvBackToLogin == null) {
+      id = R.id.toggleLoginMethod;
+      MaterialButtonToggleGroup toggleLoginMethod = ViewBindings.findChildViewById(rootView, id);
+      if (toggleLoginMethod == null) {
         break missingId;
       }
 
-      id = R.id.tvForgotPassword;
-      TextView tvForgotPassword = ViewBindings.findChildViewById(rootView, id);
-      if (tvForgotPassword == null) {
+      id = R.id.tvCardSubtitle;
+      TextView tvCardSubtitle = ViewBindings.findChildViewById(rootView, id);
+      if (tvCardSubtitle == null) {
         break missingId;
       }
 
-      id = R.id.tvPhoneDisplay;
-      TextView tvPhoneDisplay = ViewBindings.findChildViewById(rootView, id);
-      if (tvPhoneDisplay == null) {
+      id = R.id.tvCardTitle;
+      TextView tvCardTitle = ViewBindings.findChildViewById(rootView, id);
+      if (tvCardTitle == null) {
         break missingId;
       }
 
-      return new ActivityLoginBinding((CoordinatorLayout) rootView, btnEditPhone, btnForgotAction,
-          btnPrimary, btnResend, containerForgotPassword, containerOtp, containerPhone,
-          etForgotEmail, etForgotOtp, etName, etOtp, etPhone, progressBar, tilForgotEmail,
-          tilForgotOtp, tilOtp, tilPhone, tvBackToLogin, tvForgotPassword, tvPhoneDisplay);
+      id = R.id.tvDestination;
+      TextView tvDestination = ViewBindings.findChildViewById(rootView, id);
+      if (tvDestination == null) {
+        break missingId;
+      }
+
+      id = R.id.tvErrorMessage;
+      TextView tvErrorMessage = ViewBindings.findChildViewById(rootView, id);
+      if (tvErrorMessage == null) {
+        break missingId;
+      }
+
+      id = R.id.tvErrorTitle;
+      TextView tvErrorTitle = ViewBindings.findChildViewById(rootView, id);
+      if (tvErrorTitle == null) {
+        break missingId;
+      }
+
+      id = R.id.tvResendCountdown;
+      TextView tvResendCountdown = ViewBindings.findChildViewById(rootView, id);
+      if (tvResendCountdown == null) {
+        break missingId;
+      }
+
+      id = R.id.tvScreenSubtitle;
+      TextView tvScreenSubtitle = ViewBindings.findChildViewById(rootView, id);
+      if (tvScreenSubtitle == null) {
+        break missingId;
+      }
+
+      id = R.id.tvScreenTitle;
+      TextView tvScreenTitle = ViewBindings.findChildViewById(rootView, id);
+      if (tvScreenTitle == null) {
+        break missingId;
+      }
+
+      id = R.id.tvSecurityFooter;
+      TextView tvSecurityFooter = ViewBindings.findChildViewById(rootView, id);
+      if (tvSecurityFooter == null) {
+        break missingId;
+      }
+
+      id = R.id.tvStateBody;
+      TextView tvStateBody = ViewBindings.findChildViewById(rootView, id);
+      if (tvStateBody == null) {
+        break missingId;
+      }
+
+      id = R.id.tvStateTitle;
+      TextView tvStateTitle = ViewBindings.findChildViewById(rootView, id);
+      if (tvStateTitle == null) {
+        break missingId;
+      }
+
+      return new ActivityLoginBinding((FrameLayout) rootView, btnChangeIdentifier, btnMethodEmail,
+          btnMethodPhone, btnPrimary, btnResend, btnRetryError, cardAuth, cardError, cardState,
+          chipGroupHighlights, errorIconContainer, etEmail, etOtp, etPhone, groupContactEntry,
+          groupOtp, ivStateIcon, loadingOverlay, loginScrollView, stateIconContainer, tilEmail,
+          tilOtp, tilPhone, toggleLoginMethod, tvCardSubtitle, tvCardTitle, tvDestination,
+          tvErrorMessage, tvErrorTitle, tvResendCountdown, tvScreenSubtitle, tvScreenTitle,
+          tvSecurityFooter, tvStateBody, tvStateTitle);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

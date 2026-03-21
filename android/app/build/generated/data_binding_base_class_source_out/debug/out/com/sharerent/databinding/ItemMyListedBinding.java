@@ -4,11 +4,13 @@ package com.sharerent.databinding;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.viewbinding.ViewBinding;
 import androidx.viewbinding.ViewBindings;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.imageview.ShapeableImageView;
 import com.sharerent.R;
@@ -21,7 +23,19 @@ public final class ItemMyListedBinding implements ViewBinding {
   private final MaterialCardView rootView;
 
   @NonNull
+  public final MaterialButton btnDelete;
+
+  @NonNull
+  public final MaterialButton btnEdit;
+
+  @NonNull
+  public final MaterialButton btnPause;
+
+  @NonNull
   public final ShapeableImageView ivPhoto;
+
+  @NonNull
+  public final LinearLayout layoutActions;
 
   @NonNull
   public final TextView tvPrice;
@@ -32,11 +46,16 @@ public final class ItemMyListedBinding implements ViewBinding {
   @NonNull
   public final TextView tvTitle;
 
-  private ItemMyListedBinding(@NonNull MaterialCardView rootView,
-      @NonNull ShapeableImageView ivPhoto, @NonNull TextView tvPrice, @NonNull TextView tvStatus,
-      @NonNull TextView tvTitle) {
+  private ItemMyListedBinding(@NonNull MaterialCardView rootView, @NonNull MaterialButton btnDelete,
+      @NonNull MaterialButton btnEdit, @NonNull MaterialButton btnPause,
+      @NonNull ShapeableImageView ivPhoto, @NonNull LinearLayout layoutActions,
+      @NonNull TextView tvPrice, @NonNull TextView tvStatus, @NonNull TextView tvTitle) {
     this.rootView = rootView;
+    this.btnDelete = btnDelete;
+    this.btnEdit = btnEdit;
+    this.btnPause = btnPause;
     this.ivPhoto = ivPhoto;
+    this.layoutActions = layoutActions;
     this.tvPrice = tvPrice;
     this.tvStatus = tvStatus;
     this.tvTitle = tvTitle;
@@ -69,9 +88,33 @@ public final class ItemMyListedBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
+      id = R.id.btnDelete;
+      MaterialButton btnDelete = ViewBindings.findChildViewById(rootView, id);
+      if (btnDelete == null) {
+        break missingId;
+      }
+
+      id = R.id.btnEdit;
+      MaterialButton btnEdit = ViewBindings.findChildViewById(rootView, id);
+      if (btnEdit == null) {
+        break missingId;
+      }
+
+      id = R.id.btnPause;
+      MaterialButton btnPause = ViewBindings.findChildViewById(rootView, id);
+      if (btnPause == null) {
+        break missingId;
+      }
+
       id = R.id.ivPhoto;
       ShapeableImageView ivPhoto = ViewBindings.findChildViewById(rootView, id);
       if (ivPhoto == null) {
+        break missingId;
+      }
+
+      id = R.id.layoutActions;
+      LinearLayout layoutActions = ViewBindings.findChildViewById(rootView, id);
+      if (layoutActions == null) {
         break missingId;
       }
 
@@ -93,8 +136,8 @@ public final class ItemMyListedBinding implements ViewBinding {
         break missingId;
       }
 
-      return new ItemMyListedBinding((MaterialCardView) rootView, ivPhoto, tvPrice, tvStatus,
-          tvTitle);
+      return new ItemMyListedBinding((MaterialCardView) rootView, btnDelete, btnEdit, btnPause,
+          ivPhoto, layoutActions, tvPrice, tvStatus, tvTitle);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

@@ -24,6 +24,8 @@ public class Item {
     public double locationLat;
     @SerializedName("locationLng")
     public double locationLng;
+    @SerializedName("maxDuration")
+    public String maxDuration;
     @SerializedName("rating")
     public double rating;
     @SerializedName("ratingCount")
@@ -48,8 +50,14 @@ public class Item {
         public double rating;
         @SerializedName("profilePhotoUrl")
         public String profilePhotoUrl;
+        @SerializedName("phone")
+        public String phone;
         @SerializedName("kycStatus")
         public String kycStatus;
+        @SerializedName("collegeName")
+        public String collegeName;
+        @SerializedName("studentUid")
+        public String studentUid;
     }
 
     public String getFirstPhoto() {

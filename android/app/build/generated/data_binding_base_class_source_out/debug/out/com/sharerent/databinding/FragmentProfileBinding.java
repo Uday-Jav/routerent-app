@@ -27,6 +27,12 @@ public final class FragmentProfileBinding implements ViewBinding {
   private final NestedScrollView rootView;
 
   @NonNull
+  public final ImageButton btnEditAddress;
+
+  @NonNull
+  public final ImageButton btnEditCollege;
+
+  @NonNull
   public final ImageButton btnEditEmail;
 
   @NonNull
@@ -36,10 +42,19 @@ public final class FragmentProfileBinding implements ViewBinding {
   public final ImageButton btnEditPhone;
 
   @NonNull
+  public final ImageButton btnEditUid;
+
+  @NonNull
   public final TextView btnLogout;
 
   @NonNull
   public final MaterialButton btnSaveProfile;
+
+  @NonNull
+  public final EditText etAddress;
+
+  @NonNull
+  public final EditText etCollegeName;
 
   @NonNull
   public final EditText etEmail;
@@ -49,6 +64,9 @@ public final class FragmentProfileBinding implements ViewBinding {
 
   @NonNull
   public final EditText etPhone;
+
+  @NonNull
+  public final EditText etStudentUid;
 
   @NonNull
   public final FloatingActionButton fabEditPhoto;
@@ -81,28 +99,46 @@ public final class FragmentProfileBinding implements ViewBinding {
   public final TextView tvPrivacyPolicy;
 
   @NonNull
+  public final TextView tvStatDeliveries;
+
+  @NonNull
+  public final TextView tvStatRating;
+
+  @NonNull
+  public final TextView tvStatRentals;
+
+  @NonNull
   public final TextView tvTermsConditions;
 
   private FragmentProfileBinding(@NonNull NestedScrollView rootView,
+      @NonNull ImageButton btnEditAddress, @NonNull ImageButton btnEditCollege,
       @NonNull ImageButton btnEditEmail, @NonNull ImageButton btnEditName,
-      @NonNull ImageButton btnEditPhone, @NonNull TextView btnLogout,
-      @NonNull MaterialButton btnSaveProfile, @NonNull EditText etEmail,
-      @NonNull EditText etFullName, @NonNull EditText etPhone,
+      @NonNull ImageButton btnEditPhone, @NonNull ImageButton btnEditUid,
+      @NonNull TextView btnLogout, @NonNull MaterialButton btnSaveProfile,
+      @NonNull EditText etAddress, @NonNull EditText etCollegeName, @NonNull EditText etEmail,
+      @NonNull EditText etFullName, @NonNull EditText etPhone, @NonNull EditText etStudentUid,
       @NonNull FloatingActionButton fabEditPhoto, @NonNull CircleImageView ivAvatar,
       @NonNull LinearLayout sectionAdmin, @NonNull LinearLayout sectionChangePassword,
       @NonNull LinearLayout sectionMyItems, @NonNull LinearLayout sectionVerification,
       @NonNull SwitchMaterial switchTheme, @NonNull TextView tvAadhaarVerifyStatus,
       @NonNull TextView tvEmailVerifyStatus, @NonNull TextView tvPrivacyPolicy,
-      @NonNull TextView tvTermsConditions) {
+      @NonNull TextView tvStatDeliveries, @NonNull TextView tvStatRating,
+      @NonNull TextView tvStatRentals, @NonNull TextView tvTermsConditions) {
     this.rootView = rootView;
+    this.btnEditAddress = btnEditAddress;
+    this.btnEditCollege = btnEditCollege;
     this.btnEditEmail = btnEditEmail;
     this.btnEditName = btnEditName;
     this.btnEditPhone = btnEditPhone;
+    this.btnEditUid = btnEditUid;
     this.btnLogout = btnLogout;
     this.btnSaveProfile = btnSaveProfile;
+    this.etAddress = etAddress;
+    this.etCollegeName = etCollegeName;
     this.etEmail = etEmail;
     this.etFullName = etFullName;
     this.etPhone = etPhone;
+    this.etStudentUid = etStudentUid;
     this.fabEditPhoto = fabEditPhoto;
     this.ivAvatar = ivAvatar;
     this.sectionAdmin = sectionAdmin;
@@ -113,6 +149,9 @@ public final class FragmentProfileBinding implements ViewBinding {
     this.tvAadhaarVerifyStatus = tvAadhaarVerifyStatus;
     this.tvEmailVerifyStatus = tvEmailVerifyStatus;
     this.tvPrivacyPolicy = tvPrivacyPolicy;
+    this.tvStatDeliveries = tvStatDeliveries;
+    this.tvStatRating = tvStatRating;
+    this.tvStatRentals = tvStatRentals;
     this.tvTermsConditions = tvTermsConditions;
   }
 
@@ -143,6 +182,18 @@ public final class FragmentProfileBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
+      id = R.id.btnEditAddress;
+      ImageButton btnEditAddress = ViewBindings.findChildViewById(rootView, id);
+      if (btnEditAddress == null) {
+        break missingId;
+      }
+
+      id = R.id.btnEditCollege;
+      ImageButton btnEditCollege = ViewBindings.findChildViewById(rootView, id);
+      if (btnEditCollege == null) {
+        break missingId;
+      }
+
       id = R.id.btnEditEmail;
       ImageButton btnEditEmail = ViewBindings.findChildViewById(rootView, id);
       if (btnEditEmail == null) {
@@ -161,6 +212,12 @@ public final class FragmentProfileBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.btnEditUid;
+      ImageButton btnEditUid = ViewBindings.findChildViewById(rootView, id);
+      if (btnEditUid == null) {
+        break missingId;
+      }
+
       id = R.id.btnLogout;
       TextView btnLogout = ViewBindings.findChildViewById(rootView, id);
       if (btnLogout == null) {
@@ -170,6 +227,18 @@ public final class FragmentProfileBinding implements ViewBinding {
       id = R.id.btnSaveProfile;
       MaterialButton btnSaveProfile = ViewBindings.findChildViewById(rootView, id);
       if (btnSaveProfile == null) {
+        break missingId;
+      }
+
+      id = R.id.etAddress;
+      EditText etAddress = ViewBindings.findChildViewById(rootView, id);
+      if (etAddress == null) {
+        break missingId;
+      }
+
+      id = R.id.etCollegeName;
+      EditText etCollegeName = ViewBindings.findChildViewById(rootView, id);
+      if (etCollegeName == null) {
         break missingId;
       }
 
@@ -188,6 +257,12 @@ public final class FragmentProfileBinding implements ViewBinding {
       id = R.id.etPhone;
       EditText etPhone = ViewBindings.findChildViewById(rootView, id);
       if (etPhone == null) {
+        break missingId;
+      }
+
+      id = R.id.etStudentUid;
+      EditText etStudentUid = ViewBindings.findChildViewById(rootView, id);
+      if (etStudentUid == null) {
         break missingId;
       }
 
@@ -251,17 +326,36 @@ public final class FragmentProfileBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.tvStatDeliveries;
+      TextView tvStatDeliveries = ViewBindings.findChildViewById(rootView, id);
+      if (tvStatDeliveries == null) {
+        break missingId;
+      }
+
+      id = R.id.tvStatRating;
+      TextView tvStatRating = ViewBindings.findChildViewById(rootView, id);
+      if (tvStatRating == null) {
+        break missingId;
+      }
+
+      id = R.id.tvStatRentals;
+      TextView tvStatRentals = ViewBindings.findChildViewById(rootView, id);
+      if (tvStatRentals == null) {
+        break missingId;
+      }
+
       id = R.id.tvTermsConditions;
       TextView tvTermsConditions = ViewBindings.findChildViewById(rootView, id);
       if (tvTermsConditions == null) {
         break missingId;
       }
 
-      return new FragmentProfileBinding((NestedScrollView) rootView, btnEditEmail, btnEditName,
-          btnEditPhone, btnLogout, btnSaveProfile, etEmail, etFullName, etPhone, fabEditPhoto,
-          ivAvatar, sectionAdmin, sectionChangePassword, sectionMyItems, sectionVerification,
-          switchTheme, tvAadhaarVerifyStatus, tvEmailVerifyStatus, tvPrivacyPolicy,
-          tvTermsConditions);
+      return new FragmentProfileBinding((NestedScrollView) rootView, btnEditAddress, btnEditCollege,
+          btnEditEmail, btnEditName, btnEditPhone, btnEditUid, btnLogout, btnSaveProfile, etAddress,
+          etCollegeName, etEmail, etFullName, etPhone, etStudentUid, fabEditPhoto, ivAvatar,
+          sectionAdmin, sectionChangePassword, sectionMyItems, sectionVerification, switchTheme,
+          tvAadhaarVerifyStatus, tvEmailVerifyStatus, tvPrivacyPolicy, tvStatDeliveries,
+          tvStatRating, tvStatRentals, tvTermsConditions);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

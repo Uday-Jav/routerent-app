@@ -30,6 +30,9 @@ public final class FragmentAddItemBinding implements ViewBinding {
   public final MaterialButton btnSubmitRent;
 
   @NonNull
+  public final MaterialButton btnTakePhotos;
+
+  @NonNull
   public final TextInputEditText etDeposit;
 
   @NonNull
@@ -55,13 +58,15 @@ public final class FragmentAddItemBinding implements ViewBinding {
 
   private FragmentAddItemBinding(@NonNull ScrollView rootView,
       @NonNull MaterialButton btnPickImages, @NonNull MaterialButton btnSubmitRent,
-      @NonNull TextInputEditText etDeposit, @NonNull TextInputEditText etDescription,
-      @NonNull TextInputEditText etDuration, @NonNull TextInputEditText etItemName,
-      @NonNull TextInputEditText etPrice, @NonNull RecyclerView rvImages,
-      @NonNull Spinner spinnerCategory, @NonNull TextView tvRentTitle) {
+      @NonNull MaterialButton btnTakePhotos, @NonNull TextInputEditText etDeposit,
+      @NonNull TextInputEditText etDescription, @NonNull TextInputEditText etDuration,
+      @NonNull TextInputEditText etItemName, @NonNull TextInputEditText etPrice,
+      @NonNull RecyclerView rvImages, @NonNull Spinner spinnerCategory,
+      @NonNull TextView tvRentTitle) {
     this.rootView = rootView;
     this.btnPickImages = btnPickImages;
     this.btnSubmitRent = btnSubmitRent;
+    this.btnTakePhotos = btnTakePhotos;
     this.etDeposit = etDeposit;
     this.etDescription = etDescription;
     this.etDuration = etDuration;
@@ -108,6 +113,12 @@ public final class FragmentAddItemBinding implements ViewBinding {
       id = R.id.btnSubmitRent;
       MaterialButton btnSubmitRent = ViewBindings.findChildViewById(rootView, id);
       if (btnSubmitRent == null) {
+        break missingId;
+      }
+
+      id = R.id.btnTakePhotos;
+      MaterialButton btnTakePhotos = ViewBindings.findChildViewById(rootView, id);
+      if (btnTakePhotos == null) {
         break missingId;
       }
 
@@ -160,8 +171,8 @@ public final class FragmentAddItemBinding implements ViewBinding {
       }
 
       return new FragmentAddItemBinding((ScrollView) rootView, btnPickImages, btnSubmitRent,
-          etDeposit, etDescription, etDuration, etItemName, etPrice, rvImages, spinnerCategory,
-          tvRentTitle);
+          btnTakePhotos, etDeposit, etDescription, etDuration, etItemName, etPrice, rvImages,
+          spinnerCategory, tvRentTitle);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

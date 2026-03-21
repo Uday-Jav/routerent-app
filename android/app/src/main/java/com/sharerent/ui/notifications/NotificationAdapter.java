@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
 import com.sharerent.R;
 import com.sharerent.data.model.Notification;
 
@@ -94,8 +95,23 @@ public class NotificationAdapter extends ListAdapter<Notification, NotificationA
                 colorHex = "#FF6B6B"; // Coral
             }
 
-            ivIcon.setImageResource(iconRes);
-            ivIcon.setImageTintList(ColorStateList.valueOf(Color.parseColor(colorHex)));
+            if (notification.imageUrl != null && !notification.imageUrl.isEmpty()) {
+                ivIcon.setBackground(null);
+                ivIcon.setImageTintList(null);
+                ivIcon.setPadding(0, 0, 0, 0);
+                Glide.with(ivIcon.getContext())
+                        .load(notification.imageUrl)
+                        .placeholder(iconRes)
+                        .centerCrop()
+                        .circleCrop()
+                        .into(ivIcon);
+            } else {
+                ivIcon.setBackgroundResource(R.drawable.bg_circle_green_light);
+                ivIcon.setImageTintList(ColorStateList.valueOf(Color.parseColor(colorHex)));
+                int padding = (int) (12 * ivIcon.getContext().getResources().getDisplayMetrics().density);
+                ivIcon.setPadding(padding, padding, padding, padding);
+                ivIcon.setImageResource(iconRes);
+            }
 
             root.setOnClickListener(v -> listener.onClick(notification));
         }

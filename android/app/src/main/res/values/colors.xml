@@ -1,38 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ═══ Gen-Z Light Theme — RouteRent ═══ -->
+    <color name="primary_accent">#09B884</color>
+    <color name="primary_accent_dark">#059669</color>
+    <color name="accent_secondary">#F97316</color>
 
-    <!-- Primary Accent -->
-    <color name="primary_accent">#4ECCA3</color>
-    <color name="primary_accent_dark">#36B58D</color>
-    <color name="accent_secondary">#FF6B6B</color>  <!-- Coral Pop -->
-
-    <!-- Backgrounds -->
-    <color name="bg_dark">#F8FBF9</color>
+    <color name="bg_dark">#F3F8F7</color>
     <color name="surface_dark">#FFFFFF</color>
-    <color name="surface_dark_elevated">#F0FDF4</color>
+    <color name="surface_dark_elevated">#ECF5F3</color>
 
-    <!-- Text -->
-    <color name="text_primary">#1A1D27</color>
-    <color name="text_secondary">#6B7280</color>
-    <color name="text_hint">#9CA3AF</color>
+    <color name="text_primary">#102024</color>
+    <color name="text_secondary">#4E6A73</color>
+    <color name="text_hint">#78909A</color>
 
-    <!-- Trust & Status -->
-    <color name="trust_blue">#3B82F6</color>
+    <color name="trust_blue">#0EA5E9</color>
     <color name="accent_amber">#F59E0B</color>
-    <color name="danger">#EF4444</color>
+    <color name="danger">#E11D48</color>
 
-    <!-- Glass / Card Effects -->
-    <color name="glass_border">#E5E7EB</color>
-    <color name="glass_tint">#0A000000</color>
+    <color name="glass_border">#D7E4E4</color>
+    <color name="glass_tint">#0D102024</color>
 
-    <!-- Misc -->
     <color name="success">#22C55E</color>
-    <color name="credit_green">#16DB7B</color>
-    <color name="debit_red">#EF4444</color>
+    <color name="credit_green">#16A34A</color>
+    <color name="debit_red">#DC2626</color>
 
-    <!-- Theme required -->
-    <color name="primary_accent_variant">#10B981</color>
+    <color name="primary_accent_variant">#047857</color>
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>
+
+    <color name="login_hero_title">#0E2530</color>
+    <color name="login_hero_subtitle">#355460</color>
+    <color name="login_brand">#0A2230</color>
+    <color name="auth_surface_tint">#F7FBFA</color>
+    <color name="auth_info_bg">#EEF9F4</color>
+    <color name="auth_info_icon_bg">#D7F2E6</color>
+    <color name="auth_error_bg">#FFF1F4</color>
+    <color name="auth_error_icon_bg">#FFDDE5</color>
+    <color name="auth_border_strong">#C7DDD7</color>
+    <color name="auth_overlay">#D9F3F8F7</color>
 </resources>

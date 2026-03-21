@@ -43,5 +43,7 @@ public class Trip {
         public double rating;
         @SerializedName("profilePhotoUrl")
         public String profilePhotoUrl;
+        @SerializedName("phone")
+        public String phone;
     }
 }

@@ -11,19 +11,34 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import android.app.AlertDialog;
 import android.widget.EditText;
+import android.app.Activity;
+import android.content.Intent;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
-import org.osmdroid.config.Configuration;
-import org.osmdroid.util.GeoPoint;
-import org.osmdroid.views.MapView;
-import org.osmdroid.views.overlay.Marker;
+import com.google.android.gms.maps.CameraUpdateFactory;
+import com.google.android.gms.maps.GoogleMap;
+import com.google.android.gms.maps.OnMapReadyCallback;
+import com.google.android.gms.maps.SupportMapFragment;
+import com.google.android.gms.maps.model.LatLng;
+import com.google.android.gms.maps.model.MarkerOptions;
+import com.google.android.gms.maps.model.Marker;
+import com.google.android.gms.maps.model.Polyline;
+import com.google.android.gms.maps.model.PolylineOptions;
+import com.google.android.libraries.places.api.model.Place;
+import com.google.android.libraries.places.widget.Autocomplete;
+import com.google.android.libraries.places.widget.model.AutocompleteActivityMode;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.sharerent.R;
-import com.sharerent.databinding.FragmentRouteShareBinding;
 import com.sharerent.data.remote.NominatimApiClient;
+import com.sharerent.databinding.FragmentRouteShareBinding;
+import com.sharerent.util.NetworkMonitor;
+
+import java.util.Locale;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -37,7 +52,7 @@ import retrofit2.Response;
  * - From / To / Date route inputs with Nominatim search
  * - Search results showing traveler profiles with trust scores
  */
-public class RouteShareFragment extends Fragment {
+public class RouteShareFragment extends Fragment implements OnMapReadyCallback {
 
     private FragmentRouteShareBinding binding;
     private RouteShareViewModel viewModel;
@@ -45,7 +60,36 @@ public class RouteShareFragment extends Fragment {
 
     private double originLat, originLng;
     private double destLat, destLng;
-    private MapView mapView;
+    private GoogleMap googleMap;
+    private Marker originMarker;
+    private Marker destMarker;
+    private Polyline currentRoutePolyline;
+
+    private boolean isSelectingOrigin = true;
+
+    private final ActivityResultLauncher<Intent> placesLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
+                    Place place = Autocomplete.getPlaceFromIntent(result.getData());
+                    String name = place.getName();
+                    LatLng latLng = place.getLatLng();
+
+                    if (latLng != null) {
+                        if (isSelectingOrigin) {
+                            originLat = latLng.latitude;
+                            originLng = latLng.longitude;
+                            binding.etOrigin.setText(name);
+                            updateMapMarker(latLng, "Origin: " + name, true);
+                        } else {
+                            destLat = latLng.latitude;
+                            destLng = latLng.longitude;
+                            binding.etDestination.setText(name);
+                            updateMapMarker(latLng, "Destination: " + name, false);
+                        }
+                        updatePinnedSummary();
+                    }
+                }
+            });
 
     @Nullable
     @Override
@@ -61,14 +105,11 @@ public class RouteShareFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(this).get(RouteShareViewModel.class);
 
-        // Required setup for osmdroid
-        Configuration.getInstance().load(requireContext(),
-                requireActivity().getSharedPreferences("osmdroid", 0));
-
-        mapView = binding.mapView;
-        mapView.setMultiTouchControls(true);
-        mapView.getController().setZoom(5.0);
-        mapView.getController().setCenter(new GeoPoint(20.5937, 78.9629)); // India Center
+        SupportMapFragment mapFragment = (SupportMapFragment) getChildFragmentManager()
+                .findFragmentById(R.id.mapHostFragment);
+        if (mapFragment != null) {
+            mapFragment.getMapAsync(this);
+        }
 
         setupResultsList();
         setupSearchInputs();
@@ -83,6 +124,10 @@ public class RouteShareFragment extends Fragment {
         View fabOfferRide = view.findViewById(R.id.fabOfferRide);
         if (fabOfferRide != null) {
             fabOfferRide.setOnClickListener(v -> {
+                if (!NetworkMonitor.getInstance(requireContext()).isCurrentlyConnected()) {
+                    Toast.makeText(requireContext(), "Reconnect to create a route.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
                 String origin = binding.etOrigin.getText().toString().trim();
                 String dest = binding.etDestination.getText().toString().trim();
 
@@ -159,11 +204,14 @@ public class RouteShareFragment extends Fragment {
     }
 
     private void setupSearchInputs() {
-        // Origin tap → search dialog
-        binding.etOrigin.setOnClickListener(v -> showNominatimSearchDialog(true));
+        // Origin tap → Places search
+        binding.etOrigin.setOnClickListener(v -> launchPlacesAutocomplete(true));
 
-        // Destination tap → search dialog
-        binding.etDestination.setOnClickListener(v -> showNominatimSearchDialog(false));
+        // Destination tap → Places search
+        binding.etDestination.setOnClickListener(v -> launchPlacesAutocomplete(false));
+        binding.btnPinOrigin.setOnClickListener(v -> setPinMode(true));
+        binding.btnPinDestination.setOnClickListener(v -> setPinMode(false));
+        setPinMode(true);
 
         // Date tap → TODO: DatePicker
         binding.dateContainer.setOnClickListener(v -> {
@@ -172,6 +220,10 @@ public class RouteShareFragment extends Fragment {
 
         // Search button
         binding.btnSearchTrips.setOnClickListener(v -> {
+            if (!NetworkMonitor.getInstance(requireContext()).isCurrentlyConnected()) {
+                Toast.makeText(requireContext(), "Reconnect to search routes.", Toast.LENGTH_SHORT).show();
+                return;
+            }
             String origin = binding.etOrigin.getText().toString().trim();
             String dest = binding.etDestination.getText().toString().trim();
 
@@ -182,93 +234,114 @@ public class RouteShareFragment extends Fragment {
             }
 
             viewModel.searchTrips(originLat, originLng, destLat, destLng);
+            viewModel.fetchRoute(originLat, originLng, destLat, destLng);
         });
     }
 
-    private void showNominatimSearchDialog(boolean isOrigin) {
-        AlertDialog.Builder builder = new AlertDialog.Builder(requireContext());
-        builder.setTitle(isOrigin ? "Search Origin" : "Search Destination");
-
-        final EditText input = new EditText(requireContext());
-        input.setHint("Type location name...");
-        input.setPadding(32, 32, 32, 32);
-        builder.setView(input);
-
-        builder.setPositiveButton("Search", (dialog, which) -> {
-            String q = input.getText().toString();
-            searchPlaceWithNominatim(q, isOrigin);
-        });
-        builder.setNegativeButton("Cancel", (dialog, which) -> dialog.cancel());
-        builder.show();
+    private void launchPlacesAutocomplete(boolean isOrigin) {
+        this.isSelectingOrigin = isOrigin;
+        java.util.List<Place.Field> fields = java.util.Arrays.asList(
+                Place.Field.ID, Place.Field.NAME, Place.Field.LAT_LNG, Place.Field.ADDRESS);
+        Intent intent = new Autocomplete.IntentBuilder(AutocompleteActivityMode.OVERLAY, fields)
+                .setCountry("IN")
+                .build(requireContext());
+        placesLauncher.launch(intent);
     }
 
-    private void searchPlaceWithNominatim(String query, boolean isOrigin) {
-        NominatimApiClient.getApi().searchPlaces(query, "json", 1, 1).enqueue(new Callback<JsonArray>() {
-            @Override
-            public void onResponse(Call<JsonArray> call, Response<JsonArray> response) {
-                if (response.isSuccessful() && response.body() != null && response.body().size() > 0) {
-                    JsonObject place = response.body().get(0).getAsJsonObject();
-                    String name = place.get("display_name").getAsString();
-                    double lat = place.get("lat").getAsDouble();
-                    double lon = place.get("lon").getAsDouble();
-
-                    if (isOrigin) {
-                        originLat = lat;
-                        originLng = lon;
-                        binding.etOrigin.setText(name);
-                        updateMapMarker(lat, lon, "Origin: " + name, true);
-                    } else {
-                        destLat = lat;
-                        destLng = lon;
-                        binding.etDestination.setText(name);
-                        updateMapMarker(lat, lon, "Destination: " + name, false);
-                    }
-                } else {
-                    Toast.makeText(requireContext(), "Location not found", Toast.LENGTH_SHORT).show();
-                }
-            }
-
-            @Override
-            public void onFailure(Call<JsonArray> call, Throwable t) {
-                Toast.makeText(requireContext(), "Search failed: " + t.getMessage(), Toast.LENGTH_SHORT).show();
-            }
-        });
+    @Override
+    public void onMapReady(@NonNull GoogleMap map) {
+        googleMap = map;
+        googleMap.getUiSettings().setZoomControlsEnabled(true);
+        googleMap.setOnMapLongClickListener(this::handleMapLongPress);
+        // Default to India
+        googleMap.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(20.5937, 78.9629), 5f));
     }
 
-    private void updateMapMarker(double lat, double lon, String title, boolean isOrigin) {
-        GeoPoint point = new GeoPoint(lat, lon);
+    private void setPinMode(boolean originMode) {
+        isSelectingOrigin = originMode;
+        binding.btnPinOrigin.setStrokeColorResource(originMode ? R.color.primary_accent : R.color.glass_border);
+        binding.btnPinOrigin.setTextColor(requireContext().getColor(originMode ? R.color.primary_accent : R.color.text_primary));
+        binding.btnPinDestination.setStrokeColorResource(originMode ? R.color.glass_border : R.color.primary_accent);
+        binding.btnPinDestination.setTextColor(requireContext().getColor(originMode ? R.color.text_primary : R.color.primary_accent));
+        binding.tvMapHint.setText(originMode
+                ? "Long press the map to set the pickup pin."
+                : "Long press the map to set the destination pin.");
+    }
 
-        // Find existing marker of this type OR create new one
-        Marker markerToUpdate = null;
-        for (org.osmdroid.views.overlay.Overlay overlay : mapView.getOverlays()) {
-            if (overlay instanceof Marker) {
-                Marker m = (Marker) overlay;
-                if ((isOrigin && m.getTitle().startsWith("Origin")) ||
-                        (!isOrigin && m.getTitle().startsWith("Destination"))) {
-                    markerToUpdate = m;
-                    break;
-                }
-            }
+    private void handleMapLongPress(LatLng latLng) {
+        if (isSelectingOrigin) {
+            originLat = latLng.latitude;
+            originLng = latLng.longitude;
+            binding.etOrigin.setText(formatPinnedLabel("From", latLng));
+            updateMapMarker(latLng, "Origin pin", true);
+        } else {
+            destLat = latLng.latitude;
+            destLng = latLng.longitude;
+            binding.etDestination.setText(formatPinnedLabel("To", latLng));
+            updateMapMarker(latLng, "Destination pin", false);
+        }
+        updatePinnedSummary();
+        Toast.makeText(requireContext(), isSelectingOrigin ? "Origin pin saved" : "Destination pin saved", Toast.LENGTH_SHORT).show();
+    }
+
+    private String formatPinnedLabel(String prefix, LatLng latLng) {
+        return String.format(Locale.US, "%s: %.5f, %.5f", prefix, latLng.latitude, latLng.longitude);
+    }
+
+    private void updatePinnedSummary() {
+        boolean hasOrigin = originLat != 0 || originLng != 0;
+        boolean hasDestination = destLat != 0 || destLng != 0;
+        if (!hasOrigin && !hasDestination) {
+            binding.tvPinnedCoords.setText("No pinned coordinates yet");
+            return;
         }
 
-        if (markerToUpdate == null) {
-            markerToUpdate = new Marker(mapView);
-            mapView.getOverlays().add(markerToUpdate);
+        StringBuilder builder = new StringBuilder();
+        if (hasOrigin) {
+            builder.append(String.format(Locale.US, "From %.5f, %.5f", originLat, originLng));
+        }
+        if (hasDestination) {
+            if (builder.length() > 0) {
+                builder.append("  |  ");
+            }
+            builder.append(String.format(Locale.US, "To %.5f, %.5f", destLat, destLng));
+        }
+        binding.tvPinnedCoords.setText(builder.toString());
+    }
+
+    private void updateMapMarker(LatLng latLng, String title, boolean isOrigin) {
+        if (googleMap == null) return;
+
+        if (isOrigin) {
+            if (originMarker != null) originMarker.remove();
+            originMarker = googleMap.addMarker(new MarkerOptions().position(latLng).title(title));
+        } else {
+            if (destMarker != null) destMarker.remove();
+            destMarker = googleMap.addMarker(new MarkerOptions().position(latLng).title(title));
         }
 
-        markerToUpdate.setPosition(point);
-        markerToUpdate.setTitle(title);
-        markerToUpdate.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
-
-        mapView.getController().animateTo(point);
-        mapView.getController().setZoom(12.0);
-        mapView.invalidate();
+        googleMap.animateCamera(CameraUpdateFactory.newLatLngZoom(latLng, 12f));
     }
 
     private void observeData() {
         viewModel.getTrips().observe(getViewLifecycleOwner(), trips -> {
             adapter.submitList(trips);
             binding.tvResultsCount.setText(trips.size() + " routes found");
+        });
+
+        viewModel.getRoutePolyline().observe(getViewLifecycleOwner(), latLngs -> {
+            if (googleMap == null || latLngs == null || latLngs.isEmpty()) return;
+            
+            if (currentRoutePolyline != null) {
+                currentRoutePolyline.remove();
+            }
+            
+            PolylineOptions polylineOptions = new PolylineOptions()
+                    .addAll(latLngs)
+                    .color(requireContext().getColor(R.color.primary_accent))
+                    .width(12f);
+            
+            currentRoutePolyline = googleMap.addPolyline(polylineOptions);
         });
 
         viewModel.isLoading().observe(getViewLifecycleOwner(), loading -> {
@@ -289,21 +362,6 @@ public class RouteShareFragment extends Fragment {
                 Toast.makeText(requireContext(), error, Toast.LENGTH_SHORT).show();
         });
     }
-
-    @Override
-    public void onResume() {
-        super.onResume();
-        if (mapView != null)
-            mapView.onResume();
-    }
-
-    @Override
-    public void onPause() {
-        super.onPause();
-        if (mapView != null)
-            mapView.onPause();
-    }
-
     @Override
     public void onDestroyView() {
         super.onDestroyView();

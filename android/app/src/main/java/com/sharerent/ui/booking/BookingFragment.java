@@ -46,6 +46,14 @@ public class BookingFragment extends Fragment {
         setupRecycler();
         setupTabs();
         observeData();
+
+        binding.btnRetry.setOnClickListener(v -> {
+            if (binding.tabLayout.getSelectedTabPosition() == 0)
+                viewModel.loadMyBookings();
+            else
+                viewModel.loadOwnerBookings();
+        });
+
         viewModel.loadMyBookings();
     }
 
@@ -69,6 +77,11 @@ public class BookingFragment extends Fragment {
             @Override
             public void onComplete(String bookingId) {
                 viewModel.completeBooking(bookingId);
+            }
+
+            @Override
+            public void onClaimDeposit(String bookingId) {
+                showClaimDepositDialog(bookingId);
             }
         });
 
@@ -101,10 +114,10 @@ public class BookingFragment extends Fragment {
         viewModel.getBookings().observe(getViewLifecycleOwner(), bookings -> {
             adapter.submitList(bookings);
             if (bookings.isEmpty()) {
-                binding.tvEmpty.setVisibility(View.VISIBLE);
+                binding.layoutEmpty.setVisibility(View.VISIBLE);
                 binding.rvBookings.setVisibility(View.GONE);
             } else {
-                binding.tvEmpty.setVisibility(View.GONE);
+                binding.layoutEmpty.setVisibility(View.GONE);
                 binding.rvBookings.setVisibility(View.VISIBLE);
             }
         });
@@ -133,6 +146,27 @@ public class BookingFragment extends Fragment {
                 viewModel.verifyPickup(bookingId, otp);
             } else {
                 Toast.makeText(requireContext(), "Enter a valid OTP", Toast.LENGTH_SHORT).show();
+            }
+        });
+        builder.setNegativeButton("Cancel", null);
+        builder.show();
+    }
+
+    private void showClaimDepositDialog(String bookingId) {
+        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(requireContext());
+        builder.setTitle("Claim Security Deposit");
+        builder.setMessage("Please provide a reason for claiming the deposit (e.g., damage, late return).");
+
+        android.widget.EditText input = new android.widget.EditText(requireContext());
+        input.setHint("Reason for claim");
+        builder.setView(input);
+
+        builder.setPositiveButton("Claim", (dialog, which) -> {
+            String reason = input.getText().toString().trim();
+            if (!reason.isEmpty()) {
+                viewModel.claimDeposit(bookingId, reason);
+            } else {
+                Toast.makeText(requireContext(), "Reason is required to claim", Toast.LENGTH_SHORT).show();
             }
         });
         builder.setNegativeButton("Cancel", null);

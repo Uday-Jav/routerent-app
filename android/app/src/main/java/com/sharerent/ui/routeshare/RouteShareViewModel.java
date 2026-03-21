@@ -8,7 +8,7 @@ import java.util.ArrayList;
 
 public class RouteShareViewModel extends ViewModel {
     private final MutableLiveData<java.util.List<com.sharerent.data.model.Trip>> trips = new MutableLiveData<>();
-    private final MutableLiveData<java.util.List<org.osmdroid.util.GeoPoint>> routePolyline = new MutableLiveData<>();
+    private final MutableLiveData<java.util.List<com.google.android.gms.maps.model.LatLng>> routePolyline = new MutableLiveData<>();
     private final MutableLiveData<Boolean> loading = new MutableLiveData<>();
     private final MutableLiveData<String> error = new MutableLiveData<>();
 
@@ -56,11 +56,17 @@ public class RouteShareViewModel extends ViewModel {
                         if (response.isSuccessful() && response.body() != null) {
                             trips.setValue(response.body());
                         } else {
-                            // Show empty list instead of error on non-200
                             trips.setValue(new ArrayList<>());
-                            if (response.code() == 500) {
-                                error.setValue("Server error loading trips. Please try again.");
+                            String msg = "Could not load trips";
+                            try {
+                                if (response.errorBody() != null) {
+                                    msg = response.errorBody().string();
+                                } else {
+                                    msg = msg + " (HTTP " + response.code() + ")";
+                                }
+                            } catch (Exception ignored) {
                             }
+                            error.setValue(msg);
                         }
                     }
 
@@ -104,7 +110,7 @@ public class RouteShareViewModel extends ViewModel {
                 });
     }
 
-    public LiveData<java.util.List<org.osmdroid.util.GeoPoint>> getRoutePolyline() {
+    public LiveData<java.util.List<com.google.android.gms.maps.model.LatLng>> getRoutePolyline() {
         return routePolyline;
     }
 

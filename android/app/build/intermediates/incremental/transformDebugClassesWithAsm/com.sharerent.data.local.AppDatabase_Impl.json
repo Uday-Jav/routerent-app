@@ -1,0 +1,1 @@
+{"className":"com.sharerent.data.local.AppDatabase_Impl","classAnnotations":[],"interfaces":[],"superClasses":["com.sharerent.data.local.AppDatabase","androidx.room.RoomDatabase","java.lang.Object"]}

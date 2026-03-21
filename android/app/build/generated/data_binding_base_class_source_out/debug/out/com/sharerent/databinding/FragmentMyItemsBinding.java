@@ -4,6 +4,7 @@ package com.sharerent.databinding;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
@@ -12,7 +13,9 @@ import androidx.coordinatorlayout.widget.CoordinatorLayout;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewbinding.ViewBinding;
 import androidx.viewbinding.ViewBindings;
+import com.facebook.shimmer.ShimmerFrameLayout;
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.sharerent.R;
 import java.lang.NullPointerException;
@@ -24,7 +27,16 @@ public final class FragmentMyItemsBinding implements ViewBinding {
   private final CoordinatorLayout rootView;
 
   @NonNull
+  public final MaterialButton btnEmptyAction;
+
+  @NonNull
   public final FloatingActionButton fabAddItem;
+
+  @NonNull
+  public final LinearLayout layoutEmpty;
+
+  @NonNull
+  public final LayoutOfflineStateBinding offlineState;
 
   @NonNull
   public final ProgressBar progressBar;
@@ -33,19 +45,28 @@ public final class FragmentMyItemsBinding implements ViewBinding {
   public final RecyclerView rvMyItems;
 
   @NonNull
+  public final ShimmerFrameLayout shimmerMyItems;
+
+  @NonNull
   public final MaterialToolbar toolbar;
 
   @NonNull
   public final TextView tvEmpty;
 
   private FragmentMyItemsBinding(@NonNull CoordinatorLayout rootView,
-      @NonNull FloatingActionButton fabAddItem, @NonNull ProgressBar progressBar,
-      @NonNull RecyclerView rvMyItems, @NonNull MaterialToolbar toolbar,
+      @NonNull MaterialButton btnEmptyAction, @NonNull FloatingActionButton fabAddItem,
+      @NonNull LinearLayout layoutEmpty, @NonNull LayoutOfflineStateBinding offlineState,
+      @NonNull ProgressBar progressBar, @NonNull RecyclerView rvMyItems,
+      @NonNull ShimmerFrameLayout shimmerMyItems, @NonNull MaterialToolbar toolbar,
       @NonNull TextView tvEmpty) {
     this.rootView = rootView;
+    this.btnEmptyAction = btnEmptyAction;
     this.fabAddItem = fabAddItem;
+    this.layoutEmpty = layoutEmpty;
+    this.offlineState = offlineState;
     this.progressBar = progressBar;
     this.rvMyItems = rvMyItems;
+    this.shimmerMyItems = shimmerMyItems;
     this.toolbar = toolbar;
     this.tvEmpty = tvEmpty;
   }
@@ -77,11 +98,30 @@ public final class FragmentMyItemsBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
+      id = R.id.btnEmptyAction;
+      MaterialButton btnEmptyAction = ViewBindings.findChildViewById(rootView, id);
+      if (btnEmptyAction == null) {
+        break missingId;
+      }
+
       id = R.id.fabAddItem;
       FloatingActionButton fabAddItem = ViewBindings.findChildViewById(rootView, id);
       if (fabAddItem == null) {
         break missingId;
       }
+
+      id = R.id.layoutEmpty;
+      LinearLayout layoutEmpty = ViewBindings.findChildViewById(rootView, id);
+      if (layoutEmpty == null) {
+        break missingId;
+      }
+
+      id = R.id.offlineState;
+      View offlineState = ViewBindings.findChildViewById(rootView, id);
+      if (offlineState == null) {
+        break missingId;
+      }
+      LayoutOfflineStateBinding binding_offlineState = LayoutOfflineStateBinding.bind(offlineState);
 
       id = R.id.progressBar;
       ProgressBar progressBar = ViewBindings.findChildViewById(rootView, id);
@@ -92,6 +132,12 @@ public final class FragmentMyItemsBinding implements ViewBinding {
       id = R.id.rvMyItems;
       RecyclerView rvMyItems = ViewBindings.findChildViewById(rootView, id);
       if (rvMyItems == null) {
+        break missingId;
+      }
+
+      id = R.id.shimmerMyItems;
+      ShimmerFrameLayout shimmerMyItems = ViewBindings.findChildViewById(rootView, id);
+      if (shimmerMyItems == null) {
         break missingId;
       }
 
@@ -107,8 +153,9 @@ public final class FragmentMyItemsBinding implements ViewBinding {
         break missingId;
       }
 
-      return new FragmentMyItemsBinding((CoordinatorLayout) rootView, fabAddItem, progressBar,
-          rvMyItems, toolbar, tvEmpty);
+      return new FragmentMyItemsBinding((CoordinatorLayout) rootView, btnEmptyAction, fabAddItem,
+          layoutEmpty, binding_offlineState, progressBar, rvMyItems, shimmerMyItems, toolbar,
+          tvEmpty);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

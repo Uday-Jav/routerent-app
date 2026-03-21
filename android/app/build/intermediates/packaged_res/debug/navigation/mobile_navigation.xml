@@ -137,4 +137,10 @@
         android:name="com.sharerent.ui.admin.AdminFragment"
         android:label="Admin" />
 
+    <!-- Camera -->
+    <fragment
+        android:id="@+id/navigation_camera"
+        android:name="com.sharerent.ui.camera.CameraFragment"
+        android:label="Camera" />
+
 </navigation>

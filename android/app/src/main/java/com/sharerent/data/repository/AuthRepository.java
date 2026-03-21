@@ -1,6 +1,5 @@
 package com.sharerent.data.repository;
 
-import android.app.Activity;
 import android.content.Context;
 
 import androidx.lifecycle.LiveData;
@@ -8,124 +7,80 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.google.firebase.auth.PhoneAuthCredential;
 import com.sharerent.data.model.AuthResponse;
+import com.sharerent.data.model.OtpSendResponse;
 import com.sharerent.data.model.SendOtpRequest;
 import com.sharerent.data.model.VerifyOtpRequest;
 import com.sharerent.data.remote.ApiClient;
 import com.sharerent.data.remote.ShareRentApi;
+import com.sharerent.util.NetworkErrorUtil;
 import com.sharerent.util.SessionManager;
-
-import java.util.Map;
 
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
 /**
- * Auth repository — uses the Spring Boot backend for OTP-based authentication.
- * Sends OTP via backend (no Firebase billing needed).
- * Exposes LiveData so ViewModels stay decoupled from network details.
+ * Repository for OTP-based backend authentication.
  */
 public class AuthRepository {
 
     private final ShareRentApi api;
     private final SessionManager sessionManager;
 
-    private String pendingPhone;
-    private String pendingEmail;
-
     public AuthRepository(Context context) {
         this.api = ApiClient.createService(ShareRentApi.class);
         this.sessionManager = new SessionManager(context);
     }
 
-    // ── OTP Send ───────────────────────────────────────────────────────────────
-
-    public LiveData<Result<String>> sendOtp(String phone, String email, Activity activity) {
-        MutableLiveData<Result<String>> result = new MutableLiveData<>();
+    public LiveData<Result<OtpSendResponse>> sendOtp(String phone, String email) {
+        MutableLiveData<Result<OtpSendResponse>> result = new MutableLiveData<>();
         result.setValue(Result.loading());
 
-        this.pendingPhone = phone;
-        this.pendingEmail = email;
-
-        api.sendOtp(new SendOtpRequest(phone, email)).enqueue(new Callback<Map<String, String>>() {
+        api.sendOtp(new SendOtpRequest(phone, email)).enqueue(new Callback<OtpSendResponse>() {
             @Override
-            public void onResponse(Call<Map<String, String>> call, Response<Map<String, String>> response) {
-                if (response.isSuccessful()) {
-                    result.postValue(Result.success("CODE_SENT"));
-                } else {
-                    String msg = "Failed to send OTP";
-                    try {
-                        if (response.errorBody() != null) {
-                            msg = response.errorBody().string();
-                        }
-                    } catch (Exception ignored) {
-                    }
-                    result.postValue(Result.error(msg));
+            public void onResponse(Call<OtpSendResponse> call, Response<OtpSendResponse> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    result.postValue(Result.success(response.body()));
+                    return;
                 }
+
+                String message = ApiClient.getErrorMessage(response);
+                Integer retryAfterSeconds = ApiClient.getRetryAfterSeconds(response);
+                result.postValue(Result.error(message, retryAfterSeconds));
             }
 
             @Override
-            public void onFailure(Call<Map<String, String>> call, Throwable t) {
-                result.postValue(Result.error(
-                        t.getMessage() != null ? t.getMessage() : "Network error"));
+            public void onFailure(Call<OtpSendResponse> call, Throwable t) {
+                result.postValue(Result.error(NetworkErrorUtil.toUserMessage(t)));
             }
         });
 
         return result;
     }
 
-    // ── OTP Verify ─────────────────────────────────────────────────────────────
-
-    public LiveData<Result<String>> verifyOtp(String code) {
-        MutableLiveData<Result<String>> result = new MutableLiveData<>();
-
-        if (pendingPhone == null && pendingEmail == null) {
-            result.setValue(Result.error("Contact info missing. Please resend OTP."));
-            return result;
-        }
-
+    public LiveData<Result<AuthResponse>> verifyOtp(String phone, String email, String code) {
+        MutableLiveData<Result<AuthResponse>> result = new MutableLiveData<>();
         result.setValue(Result.loading());
 
-        VerifyOtpRequest request = new VerifyOtpRequest(pendingPhone, pendingEmail, code, null);
+        VerifyOtpRequest request = new VerifyOtpRequest(phone, email, code, null);
         api.verifyOtp(request).enqueue(new Callback<AuthResponse>() {
             @Override
             public void onResponse(Call<AuthResponse> call, Response<AuthResponse> response) {
                 if (response.isSuccessful() && response.body() != null) {
                     AuthResponse auth = response.body();
-
-                    // Save JWT tokens
-                    sessionManager.saveTokens(auth.accessToken, auth.refreshToken);
-
-                    // Save user info
-                    if (auth.user != null) {
-                        sessionManager.saveUser(
-                                auth.user.id,
-                                auth.user.phone,
-                                auth.user.fullName,
-                                auth.user.profilePhotoUrl,
-                                auth.user.kycStatus,
-                                auth.user.role);
-                    } else {
-                        sessionManager.saveSession(null, pendingPhone != null ? pendingPhone : pendingEmail);
-                    }
-
-                    result.postValue(Result.success("SUCCESS"));
-                } else {
-                    String msg = "Invalid OTP";
-                    try {
-                        if (response.errorBody() != null) {
-                            msg = response.errorBody().string();
-                        }
-                    } catch (Exception ignored) {
-                    }
-                    result.postValue(Result.error(msg));
+                    persistSession(auth, phone, email);
+                    result.postValue(Result.success(auth));
+                    return;
                 }
+
+                String message = ApiClient.getErrorMessage(response);
+                Integer retryAfterSeconds = ApiClient.getRetryAfterSeconds(response);
+                result.postValue(Result.error(message, retryAfterSeconds));
             }
 
             @Override
             public void onFailure(Call<AuthResponse> call, Throwable t) {
-                result.postValue(Result.error(
-                        t.getMessage() != null ? t.getMessage() : "Network error"));
+                result.postValue(Result.error(NetworkErrorUtil.toUserMessage(t)));
             }
         });
 
@@ -133,22 +88,37 @@ public class AuthRepository {
     }
 
     /**
-     * Kept for interface compatibility with AuthViewModel.
-     * Not used in backend-OTP flow.
+     * Kept for compatibility with older call sites. This flow is backend-driven.
      */
-    public LiveData<Result<String>> signInWithCredential(PhoneAuthCredential credential) {
-        MutableLiveData<Result<String>> result = new MutableLiveData<>();
-        result.setValue(Result.error("Firebase sign-in not used. Use backend OTP."));
+    public LiveData<Result<AuthResponse>> signInWithCredential(PhoneAuthCredential credential) {
+        MutableLiveData<Result<AuthResponse>> result = new MutableLiveData<>();
+        result.setValue(Result.error("Firebase sign-in is not enabled for this build."));
         return result;
     }
-
-    // ── Logout ─────────────────────────────────────────────────────────────────
 
     public void logout() {
         sessionManager.clearSession();
     }
 
-    // ── Result wrapper ─────────────────────────────────────────────────────────
+    private void persistSession(AuthResponse auth, String phone, String email) {
+        sessionManager.saveTokens(auth.accessToken, auth.refreshToken);
+
+        if (auth.user != null) {
+            sessionManager.saveUser(
+                    auth.user.id,
+                    auth.user.phone,
+                    auth.user.email,
+                    auth.user.fullName,
+                    auth.user.profilePhotoUrl,
+                    auth.user.kycStatus,
+                    auth.user.role,
+                    auth.user.phoneVerified,
+                    auth.user.emailVerified);
+            return;
+        }
+
+        sessionManager.saveSession(null, phone != null ? phone : email);
+    }
 
     public static class Result<T> {
         public enum Status {
@@ -158,23 +128,29 @@ public class AuthRepository {
         public final Status status;
         public final T data;
         public final String error;
+        public final Integer retryAfterSeconds;
 
-        private Result(Status status, T data, String error) {
+        private Result(Status status, T data, String error, Integer retryAfterSeconds) {
             this.status = status;
             this.data = data;
             this.error = error;
+            this.retryAfterSeconds = retryAfterSeconds;
         }
 
         public static <T> Result<T> loading() {
-            return new Result<>(Status.LOADING, null, null);
+            return new Result<>(Status.LOADING, null, null, null);
         }
 
         public static <T> Result<T> success(T data) {
-            return new Result<>(Status.SUCCESS, data, null);
+            return new Result<>(Status.SUCCESS, data, null, null);
         }
 
         public static <T> Result<T> error(String message) {
-            return new Result<>(Status.ERROR, null, message);
+            return new Result<>(Status.ERROR, null, message, null);
+        }
+
+        public static <T> Result<T> error(String message, Integer retryAfterSeconds) {
+            return new Result<>(Status.ERROR, null, message, retryAfterSeconds);
         }
     }
 }

@@ -8,10 +8,10 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.cardview.widget.CardView;
 import androidx.viewbinding.ViewBinding;
 import androidx.viewbinding.ViewBindings;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
 import com.sharerent.R;
 import java.lang.NullPointerException;
 import java.lang.Override;
@@ -19,7 +19,7 @@ import java.lang.String;
 
 public final class ItemNearbyBinding implements ViewBinding {
   @NonNull
-  private final CardView rootView;
+  private final MaterialCardView rootView;
 
   @NonNull
   public final MaterialButton btnRequest;
@@ -43,12 +43,16 @@ public final class ItemNearbyBinding implements ViewBinding {
   public final TextView tvItemTitle;
 
   @NonNull
+  public final TextView tvOwnerName;
+
+  @NonNull
   public final TextView tvRating;
 
-  private ItemNearbyBinding(@NonNull CardView rootView, @NonNull MaterialButton btnRequest,
+  private ItemNearbyBinding(@NonNull MaterialCardView rootView, @NonNull MaterialButton btnRequest,
       @NonNull ImageView ivItemImage, @NonNull ImageView ivOwnerPhoto,
       @NonNull ImageView ivVerifiedBadge, @NonNull TextView tvItemDistance,
-      @NonNull TextView tvItemPrice, @NonNull TextView tvItemTitle, @NonNull TextView tvRating) {
+      @NonNull TextView tvItemPrice, @NonNull TextView tvItemTitle, @NonNull TextView tvOwnerName,
+      @NonNull TextView tvRating) {
     this.rootView = rootView;
     this.btnRequest = btnRequest;
     this.ivItemImage = ivItemImage;
@@ -57,12 +61,13 @@ public final class ItemNearbyBinding implements ViewBinding {
     this.tvItemDistance = tvItemDistance;
     this.tvItemPrice = tvItemPrice;
     this.tvItemTitle = tvItemTitle;
+    this.tvOwnerName = tvOwnerName;
     this.tvRating = tvRating;
   }
 
   @Override
   @NonNull
-  public CardView getRoot() {
+  public MaterialCardView getRoot() {
     return rootView;
   }
 
@@ -129,14 +134,21 @@ public final class ItemNearbyBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.tvOwnerName;
+      TextView tvOwnerName = ViewBindings.findChildViewById(rootView, id);
+      if (tvOwnerName == null) {
+        break missingId;
+      }
+
       id = R.id.tvRating;
       TextView tvRating = ViewBindings.findChildViewById(rootView, id);
       if (tvRating == null) {
         break missingId;
       }
 
-      return new ItemNearbyBinding((CardView) rootView, btnRequest, ivItemImage, ivOwnerPhoto,
-          ivVerifiedBadge, tvItemDistance, tvItemPrice, tvItemTitle, tvRating);
+      return new ItemNearbyBinding((MaterialCardView) rootView, btnRequest, ivItemImage,
+          ivOwnerPhoto, ivVerifiedBadge, tvItemDistance, tvItemPrice, tvItemTitle, tvOwnerName,
+          tvRating);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

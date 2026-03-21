@@ -1,5 +1,6 @@
 package com.sharerent.ui.verification;
 
+import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -7,7 +8,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -27,58 +27,73 @@ import com.sharerent.data.remote.ApiClient;
 import com.sharerent.data.remote.ShareRentApi;
 import com.sharerent.util.SessionManager;
 
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.util.Map;
 
+import androidx.navigation.fragment.NavHostFragment;
+import com.sharerent.ui.camera.CameraFragment;
+
+import okhttp3.MediaType;
+import okhttp3.MultipartBody;
+import okhttp3.RequestBody;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
 /**
- * VerificationFragment — Two-step student verification:
- * 
- * Step 1: College email → OTP via backend → verify via backend → badge
- * Step 2: Aadhaar upload → selfie capture → submit to backend → Pending review
+ * Step 1: College email OTP verification.
+ * Step 2: Aadhaar image + 2-4 second selfie video upload.
  */
 public class VerificationFragment extends Fragment {
 
-    private TextInputEditText etEmail, etOtp;
+    private static final long MAX_VIDEO_SIZE_BYTES = 25L * 1024 * 1024;
+    private static final int MIN_VIDEO_SECONDS = 2;
+    private static final int MAX_VIDEO_SECONDS = 4;
+
+    private TextInputEditText etEmail;
+    private TextInputEditText etOtp;
     private TextInputLayout layoutOtp;
-    private MaterialButton btnSendOtp, btnUploadAadhaar, btnCaptureSelfie, btnSubmitKyc;
-    private TextView tvAadhaarFile, tvSelfieStatus, tvKycStatus;
-    private ImageView ivEmailStatus, ivAadhaarStatus, ivKycStatusIcon;
+    private MaterialButton btnSendOtp;
+    private MaterialButton btnUploadAadhaar;
+    private MaterialButton btnCaptureSelfie;
+    private MaterialButton btnSubmitKyc;
+    private TextView tvAadhaarFile;
+    private TextView tvSelfieStatus;
+    private TextView tvKycStatus;
+    private ImageView ivEmailStatus;
+    private ImageView ivAadhaarStatus;
     private LinearLayout layoutKycStatus;
 
     private Uri aadhaarUri;
-    private Uri selfieUri;
+    private Uri videoUri;
     private boolean emailOtpSent = false;
 
     private final ShareRentApi api = ApiClient.createService(ShareRentApi.class);
 
-    // Aadhaar document picker
     private final ActivityResultLauncher<PickVisualMediaRequest> pickAadhaar = registerForActivityResult(
             new ActivityResultContracts.PickVisualMedia(),
             uri -> {
                 if (uri != null) {
                     aadhaarUri = uri;
                     tvAadhaarFile.setVisibility(View.VISIBLE);
-                    tvAadhaarFile.setText("✓ Aadhaar uploaded");
+                    tvAadhaarFile.setText("Aadhaar image selected");
                 }
             });
 
-    // Selfie camera
-    private final ActivityResultLauncher<Uri> takeSelfie = registerForActivityResult(
-            new ActivityResultContracts.TakePicture(),
-            success -> {
-                if (success) {
+    private final ActivityResultLauncher<PickVisualMediaRequest> pickVideo = registerForActivityResult(
+            new ActivityResultContracts.PickVisualMedia(),
+            uri -> {
+                if (uri != null) {
+                    videoUri = uri;
                     tvSelfieStatus.setVisibility(View.VISIBLE);
-                    tvSelfieStatus.setText("✓ Selfie captured");
+                    tvSelfieStatus.setText("Selfie video selected");
                 }
             });
 
     @Nullable
     @Override
-    public View onCreateView(@NonNull LayoutInflater inflater,
-            @Nullable ViewGroup container,
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
             @Nullable Bundle savedInstanceState) {
         return inflater.inflate(R.layout.fragment_verification, container, false);
     }
@@ -99,216 +114,225 @@ public class VerificationFragment extends Fragment {
         ivEmailStatus = view.findViewById(R.id.ivEmailStatus);
         ivAadhaarStatus = view.findViewById(R.id.ivAadhaarStatus);
         tvKycStatus = view.findViewById(R.id.tvKycStatus);
-        ivKycStatusIcon = view.findViewById(R.id.ivKycStatusIcon);
         layoutKycStatus = view.findViewById(R.id.layoutKycStatus);
 
-        SessionManager session = ShareRentApp.getInstance().getSessionManager();
-
-        // Restore verification state from server profile
         loadVerificationStatus();
 
-        // ── Step 1: Email OTP — calls real backend API ──
-        btnSendOtp.setOnClickListener(v -> {
-            String email = etEmail.getText() != null ? etEmail.getText().toString().trim() : "";
+        btnSendOtp.setOnClickListener(v -> handleEmailOtpFlow());
 
-            if (email.isEmpty()) {
-                Toast.makeText(requireContext(), "Enter your college email", Toast.LENGTH_SHORT).show();
-                return;
-            }
-
-            if (!emailOtpSent) {
-                // Send OTP via backend
-                btnSendOtp.setEnabled(false);
-                btnSendOtp.setText("Sending...");
-
-                api.sendVerificationEmail(Map.of("email", email)).enqueue(new Callback<Map<String, String>>() {
-                    @Override
-                    public void onResponse(Call<Map<String, String>> call, Response<Map<String, String>> response) {
-                        if (getView() == null)
-                            return;
-                        btnSendOtp.setEnabled(true);
-                        if (response.isSuccessful()) {
-                            emailOtpSent = true;
-                            layoutOtp.setVisibility(View.VISIBLE);
-                            btnSendOtp.setText("Verify OTP");
-                            Toast.makeText(requireContext(), "OTP sent to " + email, Toast.LENGTH_SHORT).show();
-                        } else {
-                            btnSendOtp.setText("Send OTP");
-                            String msg = "Failed to send OTP";
-                            try {
-                                if (response.errorBody() != null)
-                                    msg = response.errorBody().string();
-                            } catch (Exception ignored) {
-                            }
-                            Toast.makeText(requireContext(), msg, Toast.LENGTH_LONG).show();
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(Call<Map<String, String>> call, Throwable t) {
-                        if (getView() == null)
-                            return;
-                        btnSendOtp.setEnabled(true);
-                        btnSendOtp.setText("Send OTP");
-                        Toast.makeText(requireContext(), "Network error: " + t.getMessage(), Toast.LENGTH_LONG).show();
-                    }
-                });
-            } else {
-                // Verify OTP via backend
-                String otp = etOtp.getText() != null ? etOtp.getText().toString().trim() : "";
-                if (otp.length() != 6) {
-                    Toast.makeText(requireContext(), "Enter 6-digit OTP", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-
-                btnSendOtp.setEnabled(false);
-                btnSendOtp.setText("Verifying...");
-
-                api.verifyEmailOtp(Map.of("otp", otp)).enqueue(new Callback<Map<String, Object>>() {
-                    @Override
-                    public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
-                        if (getView() == null)
-                            return;
-                        btnSendOtp.setEnabled(true);
-                        if (response.isSuccessful()) {
-                            session.setEmailVerified(true);
-                            showEmailVerified();
-                            Toast.makeText(requireContext(), "Email verified! ✓", Toast.LENGTH_SHORT).show();
-                        } else {
-                            btnSendOtp.setText("Verify OTP");
-                            String msg = "Invalid OTP. Please try again.";
-                            try {
-                                if (response.errorBody() != null)
-                                    msg = response.errorBody().string();
-                            } catch (Exception ignored) {
-                            }
-                            Toast.makeText(requireContext(), msg, Toast.LENGTH_LONG).show();
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(Call<Map<String, Object>> call, Throwable t) {
-                        if (getView() == null)
-                            return;
-                        btnSendOtp.setEnabled(true);
-                        btnSendOtp.setText("Verify OTP");
-                        Toast.makeText(requireContext(), "Network error: " + t.getMessage(), Toast.LENGTH_LONG).show();
-                    }
-                });
-            }
-        });
-
-        // ── Step 2: Aadhaar ──
-        btnUploadAadhaar.setOnClickListener(v -> {
-            pickAadhaar.launch(new PickVisualMediaRequest.Builder()
-                    .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
-                    .build());
-        });
+        btnUploadAadhaar.setOnClickListener(v -> pickAadhaar.launch(new PickVisualMediaRequest.Builder()
+                .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
+                .build()));
 
         btnCaptureSelfie.setOnClickListener(v -> {
-            // For production: create a temp file URI and launch camera
-            tvSelfieStatus.setVisibility(View.VISIBLE);
-            tvSelfieStatus.setText("✓ Selfie captured");
-            selfieUri = Uri.EMPTY;
+            Bundle args = new Bundle();
+            args.putString(CameraFragment.KEY_MODE, "video");
+            NavHostFragment.findNavController(this).navigate(R.id.navigation_camera, args);
         });
 
-        btnSubmitKyc.setOnClickListener(v -> {
-            if (aadhaarUri == null) {
-                Toast.makeText(requireContext(), "Upload your Aadhaar first", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            if (selfieUri == null) {
-                Toast.makeText(requireContext(), "Capture a selfie first", Toast.LENGTH_SHORT).show();
-                return;
-            }
+        // Listen for CameraFragment result
+        NavHostFragment.findNavController(this).getCurrentBackStackEntry()
+                .getSavedStateHandle()
+                .getLiveData(CameraFragment.KEY_RESULT_URI)
+                .observe(getViewLifecycleOwner(), uriResult -> {
+                    if (uriResult != null) {
+                        videoUri = Uri.parse((String) uriResult);
+                        tvSelfieStatus.setVisibility(View.VISIBLE);
+                        tvSelfieStatus.setText("Selfie video captured via CameraX");
+                        NavHostFragment.findNavController(this).getCurrentBackStackEntry()
+                                .getSavedStateHandle().remove(CameraFragment.KEY_RESULT_URI);
+                    }
+                });
 
-            // Submit to backend — status will be PENDING (not auto-approved)
-            btnSubmitKyc.setEnabled(false);
-            btnSubmitKyc.setText("Submitting...");
+        btnSubmitKyc.setOnClickListener(v -> submitKyc());
+    }
 
-            api.submitAadhaarKyc(Map.of("action", "submit")).enqueue(new Callback<Map<String, Object>>() {
+    private void handleEmailOtpFlow() {
+        String email = etEmail.getText() != null ? etEmail.getText().toString().trim() : "";
+        if (email.isEmpty() || !email.contains("@")) {
+            Toast.makeText(requireContext(), "Enter a valid college email", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        if (!emailOtpSent) {
+            btnSendOtp.setEnabled(false);
+            btnSendOtp.setText("Sending...");
+            api.sendVerificationEmail(Map.of("email", email)).enqueue(new Callback<Map<String, String>>() {
                 @Override
-                public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
-                    if (getView() == null)
+                public void onResponse(Call<Map<String, String>> call, Response<Map<String, String>> response) {
+                    if (getView() == null) {
                         return;
+                    }
+                    btnSendOtp.setEnabled(true);
                     if (response.isSuccessful()) {
-                        showKycPending();
-                        Toast.makeText(requireContext(), "KYC submitted for review!", Toast.LENGTH_SHORT).show();
+                        emailOtpSent = true;
+                        layoutOtp.setVisibility(View.VISIBLE);
+                        btnSendOtp.setText("Verify OTP");
+                        Toast.makeText(requireContext(), "OTP sent to " + email, Toast.LENGTH_SHORT).show();
                     } else {
-                        btnSubmitKyc.setEnabled(true);
-                        btnSubmitKyc.setText("Submit for Verification");
-                        String msg = "Submission failed";
-                        try {
-                            if (response.errorBody() != null)
-                                msg = response.errorBody().string();
-                        } catch (Exception ignored) {
-                        }
-                        Toast.makeText(requireContext(), msg, Toast.LENGTH_LONG).show();
+                        btnSendOtp.setText("Send OTP");
+                        Toast.makeText(requireContext(), extractError(response, "Failed to send OTP"), Toast.LENGTH_LONG)
+                                .show();
                     }
                 }
 
                 @Override
-                public void onFailure(Call<Map<String, Object>> call, Throwable t) {
-                    if (getView() == null)
+                public void onFailure(Call<Map<String, String>> call, Throwable t) {
+                    if (getView() == null) {
                         return;
-                    btnSubmitKyc.setEnabled(true);
-                    btnSubmitKyc.setText("Submit for Verification");
+                    }
+                    btnSendOtp.setEnabled(true);
+                    btnSendOtp.setText("Send OTP");
                     Toast.makeText(requireContext(), "Network error: " + t.getMessage(), Toast.LENGTH_LONG).show();
                 }
             });
-        });
-    }
-
-    /**
-     * Load current verification status from user profile API.
-     */
-    private void loadVerificationStatus() {
-        SessionManager session = ShareRentApp.getInstance().getSessionManager();
-
-        // Check locally cached status first
-        if (session.isEmailVerified()) {
-            showEmailVerified();
+            return;
         }
 
-        // Fetch latest from server
-        api.getMyProfile().enqueue(new Callback<Map<String, Object>>() {
+        String otp = etOtp.getText() != null ? etOtp.getText().toString().trim() : "";
+        if (otp.length() != 6) {
+            Toast.makeText(requireContext(), "Enter 6-digit OTP", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        btnSendOtp.setEnabled(false);
+        btnSendOtp.setText("Verifying...");
+        api.verifyEmailOtp(Map.of("otp", otp)).enqueue(new Callback<Map<String, Object>>() {
             @Override
             public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
-                if (getView() == null)
+                if (getView() == null) {
                     return;
-                if (response.isSuccessful() && response.body() != null) {
-                    Map<String, Object> profile = response.body();
-
-                    // Email verification
-                    Object emailVerified = profile.get("isEmailVerified");
-                    if (Boolean.TRUE.equals(emailVerified)) {
-                        session.setEmailVerified(true);
-                        showEmailVerified();
-                    }
-
-                    // KYC status
-                    Object kycStatus = profile.get("kycStatus");
-                    if (kycStatus != null) {
-                        String status = kycStatus.toString();
-                        switch (status) {
-                            case "VERIFIED":
-                                session.setAadhaarVerified(true);
-                                showAadhaarVerified();
-                                break;
-                            case "SUBMITTED":
-                                showKycPending();
-                                break;
-                            case "REJECTED":
-                                showKycRejected();
-                                break;
-                        }
-                    }
+                }
+                btnSendOtp.setEnabled(true);
+                if (response.isSuccessful()) {
+                    ShareRentApp.getInstance().getSessionManager().setEmailVerified(true);
+                    showEmailVerified();
+                    Toast.makeText(requireContext(), "Email verified", Toast.LENGTH_SHORT).show();
+                } else {
+                    btnSendOtp.setText("Verify OTP");
+                    Toast.makeText(requireContext(), extractError(response, "Invalid or expired OTP"), Toast.LENGTH_LONG)
+                            .show();
                 }
             }
 
             @Override
             public void onFailure(Call<Map<String, Object>> call, Throwable t) {
-                // Silently fail — use cached state
+                if (getView() == null) {
+                    return;
+                }
+                btnSendOtp.setEnabled(true);
+                btnSendOtp.setText("Verify OTP");
+                Toast.makeText(requireContext(), "Network error: " + t.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private void submitKyc() {
+        if (aadhaarUri == null) {
+            Toast.makeText(requireContext(), "Upload Aadhaar image first", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (videoUri == null) {
+            Toast.makeText(requireContext(), "Select selfie video first", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        long videoBytes = getFileSizeBytes(videoUri);
+        if (videoBytes <= 0 || videoBytes > MAX_VIDEO_SIZE_BYTES) {
+            Toast.makeText(requireContext(), "Video must be smaller than 25MB", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        int durationSec = getVideoDurationSec(videoUri);
+        if (durationSec < MIN_VIDEO_SECONDS || durationSec > MAX_VIDEO_SECONDS) {
+            Toast.makeText(requireContext(), "Selfie video should be around 3 seconds", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        MultipartBody.Part aadhaarPart = buildPart("aadhaarPhoto", aadhaarUri, "aadhaar.jpg", "image/jpeg");
+        MultipartBody.Part videoPart = buildPart("videoFile", videoUri, "selfie.mp4", "video/mp4");
+        if (aadhaarPart == null || videoPart == null) {
+            Toast.makeText(requireContext(), "Could not read selected files", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        btnSubmitKyc.setEnabled(false);
+        btnSubmitKyc.setText("Submitting...");
+        api.submitAadhaarKyc(aadhaarPart, videoPart).enqueue(new Callback<Map<String, String>>() {
+            @Override
+            public void onResponse(Call<Map<String, String>> call, Response<Map<String, String>> response) {
+                if (getView() == null) {
+                    return;
+                }
+                if (response.isSuccessful()) {
+                    showKycPending();
+                    Toast.makeText(requireContext(), "KYC submitted for review", Toast.LENGTH_SHORT).show();
+                } else {
+                    btnSubmitKyc.setEnabled(true);
+                    btnSubmitKyc.setText("Submit for Verification");
+                    Toast.makeText(requireContext(), extractError(response, "KYC submission failed"), Toast.LENGTH_LONG)
+                            .show();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<Map<String, String>> call, Throwable t) {
+                if (getView() == null) {
+                    return;
+                }
+                btnSubmitKyc.setEnabled(true);
+                btnSubmitKyc.setText("Submit for Verification");
+                Toast.makeText(requireContext(), "Network error: " + t.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private void loadVerificationStatus() {
+        SessionManager session = ShareRentApp.getInstance().getSessionManager();
+        if (session.isEmailVerified()) {
+            showEmailVerified();
+        }
+        if (session.isAadhaarVerified()) {
+            showAadhaarVerified();
+        }
+
+        api.getMyProfile().enqueue(new Callback<Map<String, Object>>() {
+            @Override
+            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                if (getView() == null || !response.isSuccessful() || response.body() == null) {
+                    return;
+                }
+
+                Map<String, Object> profile = response.body();
+                Object emailVerified = profile.get("isEmailVerified");
+                if (Boolean.TRUE.equals(emailVerified)) {
+                    session.setEmailVerified(true);
+                    showEmailVerified();
+                }
+
+                Object kycStatus = profile.get("kycStatus");
+                if (kycStatus == null) {
+                    return;
+                }
+                switch (kycStatus.toString()) {
+                    case "VERIFIED":
+                        session.setAadhaarVerified(true);
+                        showAadhaarVerified();
+                        break;
+                    case "SUBMITTED":
+                        showKycPending();
+                        break;
+                    case "REJECTED":
+                        showKycRejected();
+                        break;
+                    default:
+                        break;
+                }
+            }
+
+            @Override
+            public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                // Keep cached state.
             }
         });
     }
@@ -316,21 +340,19 @@ public class VerificationFragment extends Fragment {
     private void showEmailVerified() {
         ivEmailStatus.setVisibility(View.VISIBLE);
         btnSendOtp.setEnabled(false);
-        btnSendOtp.setText("✓ Verified");
+        btnSendOtp.setText("Verified");
         etEmail.setEnabled(false);
     }
 
     private void showAadhaarVerified() {
         ivAadhaarStatus.setVisibility(View.VISIBLE);
         btnSubmitKyc.setEnabled(false);
-        btnSubmitKyc.setText("✓ Verified");
+        btnSubmitKyc.setText("Verified");
         btnUploadAadhaar.setEnabled(false);
         btnCaptureSelfie.setEnabled(false);
-        if (layoutKycStatus != null) {
-            layoutKycStatus.setVisibility(View.VISIBLE);
-            tvKycStatus.setText("KYC Verified ✓");
-            tvKycStatus.setTextColor(requireContext().getColor(R.color.success));
-        }
+        layoutKycStatus.setVisibility(View.VISIBLE);
+        tvKycStatus.setText("KYC Verified");
+        tvKycStatus.setTextColor(requireContext().getColor(R.color.success));
     }
 
     private void showKycPending() {
@@ -338,11 +360,9 @@ public class VerificationFragment extends Fragment {
         btnSubmitKyc.setText("Submitted");
         btnUploadAadhaar.setEnabled(false);
         btnCaptureSelfie.setEnabled(false);
-        if (layoutKycStatus != null) {
-            layoutKycStatus.setVisibility(View.VISIBLE);
-            tvKycStatus.setText("Pending Admin Review");
-            tvKycStatus.setTextColor(requireContext().getColor(R.color.accent_amber));
-        }
+        layoutKycStatus.setVisibility(View.VISIBLE);
+        tvKycStatus.setText("Pending Admin Review");
+        tvKycStatus.setTextColor(requireContext().getColor(R.color.accent_amber));
     }
 
     private void showKycRejected() {
@@ -351,13 +371,88 @@ public class VerificationFragment extends Fragment {
         btnUploadAadhaar.setEnabled(true);
         btnCaptureSelfie.setEnabled(true);
         aadhaarUri = null;
-        selfieUri = null;
+        videoUri = null;
         tvAadhaarFile.setVisibility(View.GONE);
         tvSelfieStatus.setVisibility(View.GONE);
-        if (layoutKycStatus != null) {
-            layoutKycStatus.setVisibility(View.VISIBLE);
-            tvKycStatus.setText("KYC Rejected — Please resubmit");
-            tvKycStatus.setTextColor(requireContext().getColor(R.color.danger));
+        layoutKycStatus.setVisibility(View.VISIBLE);
+        tvKycStatus.setText("KYC Rejected. Please resubmit.");
+        tvKycStatus.setTextColor(requireContext().getColor(R.color.danger));
+    }
+
+    private MultipartBody.Part buildPart(String partName, Uri uri, String fallbackFileName, String fallbackType) {
+        try {
+            InputStream is = requireContext().getContentResolver().openInputStream(uri);
+            if (is == null) {
+                return null;
+            }
+
+            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+            byte[] chunk = new byte[8 * 1024];
+            int read;
+            while ((read = is.read(chunk)) != -1) {
+                buffer.write(chunk, 0, read);
+            }
+            is.close();
+
+            String contentType = requireContext().getContentResolver().getType(uri);
+            if (contentType == null || contentType.isEmpty()) {
+                contentType = fallbackType;
+            }
+
+            RequestBody requestBody = RequestBody.create(
+                    buffer.toByteArray(),
+                    MediaType.parse(contentType));
+            return MultipartBody.Part.createFormData(partName, fallbackFileName, requestBody);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private long getFileSizeBytes(Uri uri) {
+        try (InputStream is = requireContext().getContentResolver().openInputStream(uri)) {
+            if (is == null) {
+                return -1;
+            }
+            long total = 0;
+            byte[] buffer = new byte[8 * 1024];
+            int read;
+            while ((read = is.read(buffer)) != -1) {
+                total += read;
+            }
+            return total;
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
+    private int getVideoDurationSec(Uri uri) {
+        MediaMetadataRetriever retriever = new MediaMetadataRetriever();
+        try {
+            retriever.setDataSource(requireContext(), uri);
+            String durationMs = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
+            if (durationMs == null) {
+                return -1;
+            }
+            return (int) Math.round(Long.parseLong(durationMs) / 1000.0);
+        } catch (Exception e) {
+            return -1;
+        } finally {
+            try {
+                retriever.release();
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    private String extractError(Response<?> response, String fallback) {
+        try {
+            if (response.errorBody() == null) {
+                return fallback;
+            }
+            return response.errorBody().string();
+        } catch (Exception e) {
+            return fallback;
         }
     }
 }
+

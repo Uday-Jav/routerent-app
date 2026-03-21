@@ -9,6 +9,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
+import androidx.fragment.app.FragmentContainerView;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewbinding.ViewBinding;
 import androidx.viewbinding.ViewBindings;
@@ -19,11 +20,16 @@ import com.sharerent.R;
 import java.lang.NullPointerException;
 import java.lang.Override;
 import java.lang.String;
-import org.osmdroid.views.MapView;
 
 public final class FragmentRouteShareBinding implements ViewBinding {
   @NonNull
   private final CoordinatorLayout rootView;
+
+  @NonNull
+  public final MaterialButton btnPinDestination;
+
+  @NonNull
+  public final MaterialButton btnPinOrigin;
 
   @NonNull
   public final MaterialButton btnSearchTrips;
@@ -41,7 +47,7 @@ public final class FragmentRouteShareBinding implements ViewBinding {
   public final ExtendedFloatingActionButton fabOfferRide;
 
   @NonNull
-  public final MapView mapView;
+  public final FragmentContainerView mapHostFragment;
 
   @NonNull
   public final RecyclerView rvTripResults;
@@ -56,26 +62,38 @@ public final class FragmentRouteShareBinding implements ViewBinding {
   public final TextView tvDate;
 
   @NonNull
+  public final TextView tvMapHint;
+
+  @NonNull
+  public final TextView tvPinnedCoords;
+
+  @NonNull
   public final TextView tvResultsCount;
 
   private FragmentRouteShareBinding(@NonNull CoordinatorLayout rootView,
+      @NonNull MaterialButton btnPinDestination, @NonNull MaterialButton btnPinOrigin,
       @NonNull MaterialButton btnSearchTrips, @NonNull LinearLayout dateContainer,
       @NonNull TextView etDestination, @NonNull TextView etOrigin,
-      @NonNull ExtendedFloatingActionButton fabOfferRide, @NonNull MapView mapView,
-      @NonNull RecyclerView rvTripResults, @NonNull LinearLayout searchContainer,
-      @NonNull ShimmerFrameLayout shimmerViewContainer, @NonNull TextView tvDate,
+      @NonNull ExtendedFloatingActionButton fabOfferRide,
+      @NonNull FragmentContainerView mapHostFragment, @NonNull RecyclerView rvTripResults,
+      @NonNull LinearLayout searchContainer, @NonNull ShimmerFrameLayout shimmerViewContainer,
+      @NonNull TextView tvDate, @NonNull TextView tvMapHint, @NonNull TextView tvPinnedCoords,
       @NonNull TextView tvResultsCount) {
     this.rootView = rootView;
+    this.btnPinDestination = btnPinDestination;
+    this.btnPinOrigin = btnPinOrigin;
     this.btnSearchTrips = btnSearchTrips;
     this.dateContainer = dateContainer;
     this.etDestination = etDestination;
     this.etOrigin = etOrigin;
     this.fabOfferRide = fabOfferRide;
-    this.mapView = mapView;
+    this.mapHostFragment = mapHostFragment;
     this.rvTripResults = rvTripResults;
     this.searchContainer = searchContainer;
     this.shimmerViewContainer = shimmerViewContainer;
     this.tvDate = tvDate;
+    this.tvMapHint = tvMapHint;
+    this.tvPinnedCoords = tvPinnedCoords;
     this.tvResultsCount = tvResultsCount;
   }
 
@@ -106,6 +124,18 @@ public final class FragmentRouteShareBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
+      id = R.id.btnPinDestination;
+      MaterialButton btnPinDestination = ViewBindings.findChildViewById(rootView, id);
+      if (btnPinDestination == null) {
+        break missingId;
+      }
+
+      id = R.id.btnPinOrigin;
+      MaterialButton btnPinOrigin = ViewBindings.findChildViewById(rootView, id);
+      if (btnPinOrigin == null) {
+        break missingId;
+      }
+
       id = R.id.btnSearchTrips;
       MaterialButton btnSearchTrips = ViewBindings.findChildViewById(rootView, id);
       if (btnSearchTrips == null) {
@@ -136,9 +166,9 @@ public final class FragmentRouteShareBinding implements ViewBinding {
         break missingId;
       }
 
-      id = R.id.mapView;
-      MapView mapView = ViewBindings.findChildViewById(rootView, id);
-      if (mapView == null) {
+      id = R.id.mapHostFragment;
+      FragmentContainerView mapHostFragment = ViewBindings.findChildViewById(rootView, id);
+      if (mapHostFragment == null) {
         break missingId;
       }
 
@@ -166,15 +196,28 @@ public final class FragmentRouteShareBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.tvMapHint;
+      TextView tvMapHint = ViewBindings.findChildViewById(rootView, id);
+      if (tvMapHint == null) {
+        break missingId;
+      }
+
+      id = R.id.tvPinnedCoords;
+      TextView tvPinnedCoords = ViewBindings.findChildViewById(rootView, id);
+      if (tvPinnedCoords == null) {
+        break missingId;
+      }
+
       id = R.id.tvResultsCount;
       TextView tvResultsCount = ViewBindings.findChildViewById(rootView, id);
       if (tvResultsCount == null) {
         break missingId;
       }
 
-      return new FragmentRouteShareBinding((CoordinatorLayout) rootView, btnSearchTrips,
-          dateContainer, etDestination, etOrigin, fabOfferRide, mapView, rvTripResults,
-          searchContainer, shimmerViewContainer, tvDate, tvResultsCount);
+      return new FragmentRouteShareBinding((CoordinatorLayout) rootView, btnPinDestination,
+          btnPinOrigin, btnSearchTrips, dateContainer, etDestination, etOrigin, fabOfferRide,
+          mapHostFragment, rvTripResults, searchContainer, shimmerViewContainer, tvDate, tvMapHint,
+          tvPinnedCoords, tvResultsCount);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

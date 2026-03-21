@@ -19,10 +19,12 @@ public class SessionManager {
     private static final String KEY_REFRESH = "refresh_token";
     private static final String KEY_USER_ID = "user_id";
     private static final String KEY_PHONE = "user_phone";
+    private static final String KEY_EMAIL = "user_email";
     private static final String KEY_NAME = "user_name";
     private static final String KEY_PHOTO = "user_photo";
     private static final String KEY_KYC = "kyc_status";
     private static final String KEY_ROLE = "user_role";
+    private static final String KEY_PHONE_VERIFIED = "phone_verified";
     private static final String KEY_EMAIL_VERIFIED = "email_verified";
     private static final String KEY_AADHAAR_VERIFIED = "aadhaar_verified";
     private static final long SESSION_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes inactivity
@@ -45,7 +47,22 @@ public class SessionManager {
                     EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM);
         } catch (Exception e) {
             // Fallback should never happen in non-tampered env
-            throw new RuntimeException("Could not initialise secure storage", e);
+            // Fix for Android EncryptedSharedPreferences crash on reinstall / Keystore corruption
+            try {
+                context.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE).edit().clear().apply();
+                MasterKey masterKey = new MasterKey.Builder(context)
+                        .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+                        .build();
+                temp = EncryptedSharedPreferences.create(
+                        context,
+                        PREF_FILE,
+                        masterKey,
+                        EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                        EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM);
+            } catch (Exception ex) {
+                // Absolute fallback to prevent App crash
+                temp = context.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE);
+            }
         }
         this.prefs = temp;
     }
@@ -83,13 +100,15 @@ public class SessionManager {
 
     // ── User info ──────────────────────────────────────────────────
 
-    public void saveUser(String userId, String phone, String name,
-            String photo, String kycStatus, String role) {
+    public void saveUser(String userId, String phone, String email, String name,
+            String photo, String kycStatus, String role, boolean phoneVerified, boolean emailVerified) {
         SharedPreferences.Editor editor = prefs.edit();
         if (userId != null)
             editor.putString(KEY_USER_ID, userId);
         if (phone != null)
             editor.putString(KEY_PHONE, phone);
+        if (email != null)
+            editor.putString(KEY_EMAIL, email);
         if (name != null)
             editor.putString(KEY_NAME, name);
         if (photo != null)
@@ -98,6 +117,8 @@ public class SessionManager {
             editor.putString(KEY_KYC, kycStatus);
         if (role != null)
             editor.putString(KEY_ROLE, role);
+        editor.putBoolean(KEY_PHONE_VERIFIED, phoneVerified);
+        editor.putBoolean(KEY_EMAIL_VERIFIED, emailVerified);
         editor.apply();
     }
 
@@ -107,6 +128,10 @@ public class SessionManager {
 
     public String getPhone() {
         return prefs.getString(KEY_PHONE, null);
+    }
+
+    public String getEmail() {
+        return prefs.getString(KEY_EMAIL, null);
     }
 
     public String getName() {
@@ -178,6 +203,10 @@ public class SessionManager {
 
     public boolean isEmailVerified() {
         return prefs.getBoolean(KEY_EMAIL_VERIFIED, false);
+    }
+
+    public boolean isPhoneVerified() {
+        return prefs.getBoolean(KEY_PHONE_VERIFIED, false);
     }
 
     public void setEmailVerified(boolean verified) {

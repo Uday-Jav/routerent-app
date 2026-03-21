@@ -6,6 +6,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -14,7 +15,10 @@ import androidx.viewbinding.ViewBinding;
 import androidx.viewbinding.ViewBindings;
 import com.facebook.shimmer.ShimmerFrameLayout;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.android.material.progressindicator.LinearProgressIndicator;
+import com.google.android.material.textfield.TextInputEditText;
 import com.sharerent.R;
 import java.lang.NullPointerException;
 import java.lang.Override;
@@ -25,7 +29,16 @@ public final class FragmentHomeBinding implements ViewBinding {
   private final FrameLayout rootView;
 
   @NonNull
+  public final LinearLayout adBannerContent;
+
+  @NonNull
+  public final MaterialButton btnAdCta;
+
+  @NonNull
   public final MaterialButton btnFindRentals;
+
+  @NonNull
+  public final MaterialButton btnHomeRetry;
 
   @NonNull
   public final ImageButton btnNotifications;
@@ -34,7 +47,22 @@ public final class FragmentHomeBinding implements ViewBinding {
   public final MaterialButton btnOfferRoute;
 
   @NonNull
+  public final MaterialCardView cardAdBanner;
+
+  @NonNull
+  public final MaterialCardView cardHero;
+
+  @NonNull
+  public final MaterialCardView cardSearchResults;
+
+  @NonNull
+  public final TextInputEditText etSearch;
+
+  @NonNull
   public final FloatingActionButton fabAddItem;
+
+  @NonNull
+  public final LinearLayout layoutHomeError;
 
   @NonNull
   public final RecyclerView rvCategories;
@@ -43,7 +71,25 @@ public final class FragmentHomeBinding implements ViewBinding {
   public final RecyclerView rvNearby;
 
   @NonNull
+  public final RecyclerView rvSearchResults;
+
+  @NonNull
+  public final LinearProgressIndicator searchProgress;
+
+  @NonNull
   public final ShimmerFrameLayout shimmerNearby;
+
+  @NonNull
+  public final TextView tvAdSubtitle;
+
+  @NonNull
+  public final TextView tvAdTag;
+
+  @NonNull
+  public final TextView tvAdTitle;
+
+  @NonNull
+  public final TextView tvError;
 
   @NonNull
   public final TextView tvGreeting;
@@ -52,23 +98,52 @@ public final class FragmentHomeBinding implements ViewBinding {
   public final TextView tvNearbyLabel;
 
   @NonNull
+  public final TextView tvSearchEmpty;
+
+  @NonNull
+  public final TextView tvSearchHint;
+
+  @NonNull
   public final TextView tvSeeAll;
 
-  private FragmentHomeBinding(@NonNull FrameLayout rootView, @NonNull MaterialButton btnFindRentals,
-      @NonNull ImageButton btnNotifications, @NonNull MaterialButton btnOfferRoute,
-      @NonNull FloatingActionButton fabAddItem, @NonNull RecyclerView rvCategories,
-      @NonNull RecyclerView rvNearby, @NonNull ShimmerFrameLayout shimmerNearby,
-      @NonNull TextView tvGreeting, @NonNull TextView tvNearbyLabel, @NonNull TextView tvSeeAll) {
+  private FragmentHomeBinding(@NonNull FrameLayout rootView, @NonNull LinearLayout adBannerContent,
+      @NonNull MaterialButton btnAdCta, @NonNull MaterialButton btnFindRentals,
+      @NonNull MaterialButton btnHomeRetry, @NonNull ImageButton btnNotifications,
+      @NonNull MaterialButton btnOfferRoute, @NonNull MaterialCardView cardAdBanner,
+      @NonNull MaterialCardView cardHero, @NonNull MaterialCardView cardSearchResults,
+      @NonNull TextInputEditText etSearch, @NonNull FloatingActionButton fabAddItem,
+      @NonNull LinearLayout layoutHomeError, @NonNull RecyclerView rvCategories,
+      @NonNull RecyclerView rvNearby, @NonNull RecyclerView rvSearchResults,
+      @NonNull LinearProgressIndicator searchProgress, @NonNull ShimmerFrameLayout shimmerNearby,
+      @NonNull TextView tvAdSubtitle, @NonNull TextView tvAdTag, @NonNull TextView tvAdTitle,
+      @NonNull TextView tvError, @NonNull TextView tvGreeting, @NonNull TextView tvNearbyLabel,
+      @NonNull TextView tvSearchEmpty, @NonNull TextView tvSearchHint, @NonNull TextView tvSeeAll) {
     this.rootView = rootView;
+    this.adBannerContent = adBannerContent;
+    this.btnAdCta = btnAdCta;
     this.btnFindRentals = btnFindRentals;
+    this.btnHomeRetry = btnHomeRetry;
     this.btnNotifications = btnNotifications;
     this.btnOfferRoute = btnOfferRoute;
+    this.cardAdBanner = cardAdBanner;
+    this.cardHero = cardHero;
+    this.cardSearchResults = cardSearchResults;
+    this.etSearch = etSearch;
     this.fabAddItem = fabAddItem;
+    this.layoutHomeError = layoutHomeError;
     this.rvCategories = rvCategories;
     this.rvNearby = rvNearby;
+    this.rvSearchResults = rvSearchResults;
+    this.searchProgress = searchProgress;
     this.shimmerNearby = shimmerNearby;
+    this.tvAdSubtitle = tvAdSubtitle;
+    this.tvAdTag = tvAdTag;
+    this.tvAdTitle = tvAdTitle;
+    this.tvError = tvError;
     this.tvGreeting = tvGreeting;
     this.tvNearbyLabel = tvNearbyLabel;
+    this.tvSearchEmpty = tvSearchEmpty;
+    this.tvSearchHint = tvSearchHint;
     this.tvSeeAll = tvSeeAll;
   }
 
@@ -99,9 +174,27 @@ public final class FragmentHomeBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
+      id = R.id.adBannerContent;
+      LinearLayout adBannerContent = ViewBindings.findChildViewById(rootView, id);
+      if (adBannerContent == null) {
+        break missingId;
+      }
+
+      id = R.id.btnAdCta;
+      MaterialButton btnAdCta = ViewBindings.findChildViewById(rootView, id);
+      if (btnAdCta == null) {
+        break missingId;
+      }
+
       id = R.id.btnFindRentals;
       MaterialButton btnFindRentals = ViewBindings.findChildViewById(rootView, id);
       if (btnFindRentals == null) {
+        break missingId;
+      }
+
+      id = R.id.btnHomeRetry;
+      MaterialButton btnHomeRetry = ViewBindings.findChildViewById(rootView, id);
+      if (btnHomeRetry == null) {
         break missingId;
       }
 
@@ -117,9 +210,39 @@ public final class FragmentHomeBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.cardAdBanner;
+      MaterialCardView cardAdBanner = ViewBindings.findChildViewById(rootView, id);
+      if (cardAdBanner == null) {
+        break missingId;
+      }
+
+      id = R.id.cardHero;
+      MaterialCardView cardHero = ViewBindings.findChildViewById(rootView, id);
+      if (cardHero == null) {
+        break missingId;
+      }
+
+      id = R.id.cardSearchResults;
+      MaterialCardView cardSearchResults = ViewBindings.findChildViewById(rootView, id);
+      if (cardSearchResults == null) {
+        break missingId;
+      }
+
+      id = R.id.etSearch;
+      TextInputEditText etSearch = ViewBindings.findChildViewById(rootView, id);
+      if (etSearch == null) {
+        break missingId;
+      }
+
       id = R.id.fabAddItem;
       FloatingActionButton fabAddItem = ViewBindings.findChildViewById(rootView, id);
       if (fabAddItem == null) {
+        break missingId;
+      }
+
+      id = R.id.layoutHomeError;
+      LinearLayout layoutHomeError = ViewBindings.findChildViewById(rootView, id);
+      if (layoutHomeError == null) {
         break missingId;
       }
 
@@ -135,9 +258,45 @@ public final class FragmentHomeBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.rvSearchResults;
+      RecyclerView rvSearchResults = ViewBindings.findChildViewById(rootView, id);
+      if (rvSearchResults == null) {
+        break missingId;
+      }
+
+      id = R.id.searchProgress;
+      LinearProgressIndicator searchProgress = ViewBindings.findChildViewById(rootView, id);
+      if (searchProgress == null) {
+        break missingId;
+      }
+
       id = R.id.shimmerNearby;
       ShimmerFrameLayout shimmerNearby = ViewBindings.findChildViewById(rootView, id);
       if (shimmerNearby == null) {
+        break missingId;
+      }
+
+      id = R.id.tvAdSubtitle;
+      TextView tvAdSubtitle = ViewBindings.findChildViewById(rootView, id);
+      if (tvAdSubtitle == null) {
+        break missingId;
+      }
+
+      id = R.id.tvAdTag;
+      TextView tvAdTag = ViewBindings.findChildViewById(rootView, id);
+      if (tvAdTag == null) {
+        break missingId;
+      }
+
+      id = R.id.tvAdTitle;
+      TextView tvAdTitle = ViewBindings.findChildViewById(rootView, id);
+      if (tvAdTitle == null) {
+        break missingId;
+      }
+
+      id = R.id.tvError;
+      TextView tvError = ViewBindings.findChildViewById(rootView, id);
+      if (tvError == null) {
         break missingId;
       }
 
@@ -153,15 +312,29 @@ public final class FragmentHomeBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.tvSearchEmpty;
+      TextView tvSearchEmpty = ViewBindings.findChildViewById(rootView, id);
+      if (tvSearchEmpty == null) {
+        break missingId;
+      }
+
+      id = R.id.tvSearchHint;
+      TextView tvSearchHint = ViewBindings.findChildViewById(rootView, id);
+      if (tvSearchHint == null) {
+        break missingId;
+      }
+
       id = R.id.tvSeeAll;
       TextView tvSeeAll = ViewBindings.findChildViewById(rootView, id);
       if (tvSeeAll == null) {
         break missingId;
       }
 
-      return new FragmentHomeBinding((FrameLayout) rootView, btnFindRentals, btnNotifications,
-          btnOfferRoute, fabAddItem, rvCategories, rvNearby, shimmerNearby, tvGreeting,
-          tvNearbyLabel, tvSeeAll);
+      return new FragmentHomeBinding((FrameLayout) rootView, adBannerContent, btnAdCta,
+          btnFindRentals, btnHomeRetry, btnNotifications, btnOfferRoute, cardAdBanner, cardHero,
+          cardSearchResults, etSearch, fabAddItem, layoutHomeError, rvCategories, rvNearby,
+          rvSearchResults, searchProgress, shimmerNearby, tvAdSubtitle, tvAdTag, tvAdTitle, tvError,
+          tvGreeting, tvNearbyLabel, tvSearchEmpty, tvSearchHint, tvSeeAll);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

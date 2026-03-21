@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -18,6 +19,8 @@ import com.sharerent.R;
 import com.sharerent.data.model.Item;
 import com.sharerent.data.remote.ApiClient;
 import com.sharerent.data.remote.ShareRentApi;
+import com.sharerent.util.NetworkErrorUtil;
+import com.sharerent.util.NetworkMonitor;
 
 import java.lang.reflect.Type;
 import java.util.ArrayList;
@@ -35,17 +38,23 @@ import retrofit2.Response;
 public class MarketplaceFragment extends Fragment {
 
     private String category;
+    private String searchQuery;
     private RecyclerView rvItems;
-    private View emptyState;
+    private View emptyState, layoutError;
+    private TextView tvError;
     private com.facebook.shimmer.ShimmerFrameLayout shimmerViewContainer;
     private Toolbar toolbar;
-    private NearbyItemAdapter adapter;
+    private MarketplaceAdapter adapter;
+    private android.widget.Button btnRetry;
+    private View offlineState;
+    private View btnOfflineRetry;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         if (getArguments() != null) {
             category = getArguments().getString("category", "All");
+            searchQuery = getArguments().getString("query", null);
         }
     }
 
@@ -57,8 +66,13 @@ public class MarketplaceFragment extends Fragment {
         View view = inflater.inflate(R.layout.fragment_marketplace, container, false);
         rvItems = view.findViewById(R.id.rvItems);
         emptyState = view.findViewById(R.id.emptyState);
+        layoutError = view.findViewById(R.id.layoutMarketplaceError);
+        tvError = view.findViewById(R.id.tvMarketplaceError);
+        btnRetry = view.findViewById(R.id.btnMarketplaceRetry);
         shimmerViewContainer = view.findViewById(R.id.shimmerViewContainer);
         toolbar = view.findViewById(R.id.toolbar);
+        offlineState = view.findViewById(R.id.offlineState);
+        btnOfflineRetry = view.findViewById(R.id.btnOfflineRetry);
         return view;
     }
 
@@ -66,13 +80,17 @@ public class MarketplaceFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        toolbar.setTitle(category + " Marketplace");
+        if (searchQuery != null && !searchQuery.isEmpty()) {
+            toolbar.setTitle("Search: " + searchQuery);
+        } else {
+            toolbar.setTitle(category + " Marketplace");
+        }
         toolbar.setNavigationIcon(android.R.drawable.ic_menu_revert);
         toolbar.setNavigationOnClickListener(v -> requireActivity().onBackPressed());
 
-        adapter = new NearbyItemAdapter(item -> {
+        adapter = new MarketplaceAdapter(item -> {
             Bundle args = new Bundle();
-            args.putString("itemId", item.id);
+            args.putString("itemId", item.itemId);
             androidx.navigation.Navigation.findNavController(requireView())
                     .navigate(R.id.action_marketplace_to_item_detail, args);
         });
@@ -94,6 +112,13 @@ public class MarketplaceFragment extends Fragment {
             });
         }
 
+        if (btnRetry != null) {
+            btnRetry.setOnClickListener(v -> loadCategoryItems());
+        }
+        if (btnOfflineRetry != null) {
+            btnOfflineRetry.setOnClickListener(v -> loadCategoryItems());
+        }
+
         // The empty state CTA is now handled gracefully inside onResume so data is
         // fresh.
     }
@@ -109,54 +134,72 @@ public class MarketplaceFragment extends Fragment {
         shimmerViewContainer.startShimmer();
         rvItems.setVisibility(View.GONE);
         emptyState.setVisibility(View.GONE);
+        layoutError.setVisibility(View.GONE);
+        if (offlineState != null) {
+            offlineState.setVisibility(View.GONE);
+        }
 
-        // Real API call — backend returns Page<Item> (paginated)
-        String cat = "All".equals(category) ? null : category;
+        if (!NetworkMonitor.getInstance(requireContext()).isCurrentlyConnected()) {
+            shimmerViewContainer.stopShimmer();
+            shimmerViewContainer.setVisibility(View.GONE);
+            if (offlineState != null) {
+                offlineState.setVisibility(View.VISIBLE);
+            }
+            return;
+        }
+
         ShareRentApi api = ApiClient.createService(ShareRentApi.class);
-        api.getItemsPaged(cat, 0, 50).enqueue(new Callback<Map<String, Object>>() {
+        Call<List<MarketplaceItem>> call;
+
+        if (searchQuery != null && !searchQuery.isEmpty()) {
+            call = api.searchMarketplaceItems(searchQuery);
+        } else {
+            String cat = "All".equals(category) ? null : category;
+            call = api.getMarketplaceItems(cat);
+        }
+
+        call.enqueue(new Callback<List<MarketplaceItem>>() {
             @Override
-            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+            public void onResponse(Call<List<MarketplaceItem>> call, Response<List<MarketplaceItem>> response) {
                 if (getView() == null)
                     return;
                 shimmerViewContainer.stopShimmer();
                 shimmerViewContainer.setVisibility(View.GONE);
 
                 if (response.isSuccessful() && response.body() != null) {
-                    try {
-                        // Spring Page response has "content" array
-                        Object content = response.body().get("content");
-                        Gson gson = new Gson();
-                        String json = gson.toJson(content);
-                        Type listType = new TypeToken<List<Item>>() {
-                        }.getType();
-                        List<Item> itemList = gson.fromJson(json, listType);
+                    List<MarketplaceItem> itemList = response.body();
 
-                        if (itemList != null && !itemList.isEmpty()) {
-                            List<NearbyItem> items = new ArrayList<>();
-                            for (Item item : itemList) {
-                                items.add(new NearbyItem(item));
-                            }
-                            adapter.submitList(items);
-                            rvItems.setVisibility(View.VISIBLE);
-                        } else {
-                            emptyState.setVisibility(View.VISIBLE);
-                        }
-                    } catch (Exception e) {
+                    if (itemList != null && !itemList.isEmpty()) {
+                        adapter.submitList(itemList);
+                        rvItems.setVisibility(View.VISIBLE);
+                    } else {
                         emptyState.setVisibility(View.VISIBLE);
                     }
                 } else {
-                    emptyState.setVisibility(View.VISIBLE);
+                    showError(ApiClient.getErrorMessage(response));
                 }
             }
 
             @Override
-            public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+            public void onFailure(Call<List<MarketplaceItem>> call, Throwable t) {
                 if (getView() == null)
                     return;
                 shimmerViewContainer.stopShimmer();
                 shimmerViewContainer.setVisibility(View.GONE);
-                emptyState.setVisibility(View.VISIBLE);
+                if (NetworkErrorUtil.isOffline(t) && offlineState != null) {
+                    offlineState.setVisibility(View.VISIBLE);
+                } else {
+                    showError(NetworkErrorUtil.toUserMessage(t));
+                }
             }
         });
+    }
+
+    private void showError(String message) {
+        if (offlineState != null) {
+            offlineState.setVisibility(View.GONE);
+        }
+        layoutError.setVisibility(View.VISIBLE);
+        tvError.setText(message);
     }
 }

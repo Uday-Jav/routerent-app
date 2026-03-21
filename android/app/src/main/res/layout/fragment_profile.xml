@@ -81,12 +81,13 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSaveProfile"
-                android:layout_width="wrap_content"
+                android:layout_width="220dp"
                 android:layout_height="wrap_content"
                 android:text="Save Changes"
                 android:layout_marginTop="8dp"
-                android:visibility="gone"
-                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:enabled="false"
+                style="@style/Widget.RouteRent.Button.Primary"
+                android:textColor="@color/bg_dark"
                 app:rippleColor="#2200E676" />
 
             <!-- Verified Badge Row -->
@@ -213,6 +214,123 @@
 
             <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/glass_border" />
 
+            <!-- Address -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingVertical="8dp">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:src="@android:drawable/ic_menu_mapmode"
+                    app:tint="@color/text_secondary" />
+
+                <EditText
+                    android:id="@+id/etAddress"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:hint="Full Address"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_secondary"
+                    android:textSize="14sp"
+                    android:background="@android:color/transparent"
+                    android:inputType="textPostalAddress"
+                    android:layout_marginStart="12dp"
+                    android:enabled="false" />
+
+                <ImageButton
+                    android:id="@+id/btnEditAddress"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:src="@android:drawable/ic_menu_edit"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    app:tint="@color/text_secondary" />
+            </LinearLayout>
+
+            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/glass_border" />
+
+            <!-- College Name -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingVertical="8dp">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:src="@drawable/ic_shield"
+                    app:tint="@color/text_secondary" />
+
+                <EditText
+                    android:id="@+id/etCollegeName"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:hint="College Name"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_secondary"
+                    android:textSize="14sp"
+                    android:background="@android:color/transparent"
+                    android:inputType="text"
+                    android:layout_marginStart="12dp"
+                    android:enabled="false" />
+
+                <ImageButton
+                    android:id="@+id/btnEditCollege"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:src="@android:drawable/ic_menu_edit"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    app:tint="@color/text_secondary" />
+            </LinearLayout>
+
+            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/glass_border" />
+
+            <!-- Student UID -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingVertical="8dp">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:src="@android:drawable/ic_menu_info_details"
+                    app:tint="@color/text_secondary" />
+
+                <EditText
+                    android:id="@+id/etStudentUid"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:hint="Student UID"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_secondary"
+                    android:textSize="14sp"
+                    android:background="@android:color/transparent"
+                    android:inputType="text"
+                    android:layout_marginStart="12dp"
+                    android:enabled="false" />
+
+                <ImageButton
+                    android:id="@+id/btnEditUid"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:src="@android:drawable/ic_menu_edit"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    app:tint="@color/text_secondary" />
+            </LinearLayout>
+
+            <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/glass_border" />
+
             <!-- Change Password -->
             <LinearLayout
                 android:id="@+id/sectionChangePassword"
@@ -281,9 +399,10 @@
                         android:src="@drawable/ic_star_rating" />
 
                     <TextView
+                        android:id="@+id/tvStatRating"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="4.8"
+                        android:text="New"
                         android:textColor="@color/accent_amber"
                         android:textSize="18sp"
                         android:textStyle="bold"
@@ -313,9 +432,10 @@
                 android:gravity="center">
 
                 <TextView
+                    android:id="@+id/tvStatRentals"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="12"
+                    android:text="0"
                     android:textColor="@color/primary_accent"
                     android:textSize="18sp"
                     android:textStyle="bold" />
@@ -343,9 +463,10 @@
                 android:gravity="center">
 
                 <TextView
+                    android:id="@+id/tvStatDeliveries"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="8"
+                    android:text="0"
                     android:textColor="@color/accent_secondary"
                     android:textSize="18sp"
                     android:textStyle="bold" />

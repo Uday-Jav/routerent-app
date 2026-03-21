@@ -1,7 +1,15 @@
 plugins {
     id 'com.android.application'
     id 'com.google.gms.google-services'
+    id 'com.google.firebase.crashlytics'
+    id 'com.google.firebase.firebase-perf'
 }
+
+def localBackendUrl = "http://10.0.2.2:8080"
+def renderBackendUrl = "https://rental-backend-fxa1.onrender.com"
+def backendUrlOverride = (project.findProperty("backendUrl") ?: System.getenv("SHARERENT_BACKEND_URL") ?: "").toString().trim()
+def backendTarget = (project.findProperty("backendTarget") ?: "local").toString().toLowerCase()
+def selectedBackendUrl = backendUrlOverride ? backendUrlOverride : (backendTarget == "render" ? renderBackendUrl : localBackendUrl)
 
 android {
     namespace 'com.sharerent'
@@ -17,7 +25,10 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
         // Backend base URL — change for release
-        buildConfigField "String", "BASE_URL", '"https://rental-backend-fxa1.onrender.com"'
+        buildConfigField "String", "BASE_URL", "\"${selectedBackendUrl}\""
+        buildConfigField "String", "EMULATOR_BASE_URL", "\"${localBackendUrl}\""
+        buildConfigField "String", "DEVICE_BASE_URL", "\"${renderBackendUrl}\""
+        buildConfigField "String", "BACKEND_URL_OVERRIDE", "\"${backendUrlOverride}\""
         buildConfigField "String", "RAZORPAY_KEY_ID", '"rzp_test_your_key_id"'
         buildConfigField "String", "GOOGLE_MAPS_KEY", '"AIzaSyAOVYRIgupAurZup5y1PRh8Ismb1A3lLao"'
         manifestPlaceholders = [GOOGLE_MAPS_KEY: "AIzaSyAOVYRIgupAurZup5y1PRh8Ismb1A3lLao"]
@@ -28,13 +39,14 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            buildConfigField "String", "BASE_URL", '"https://rental-backend-fxa1.onrender.com"'
+            buildConfigField "String", "BASE_URL", "\"${renderBackendUrl}\""
         }
         debug {
             // Removed applicationIdSuffix ".debug" — Firebase google-services.json
             // only has com.sharerent registered. Adding a suffix changes the
             // effective package to com.sharerent.debug which Firebase can't find.
             versionNameSuffix "-debug"
+            buildConfigField "String", "BASE_URL", "\"${selectedBackendUrl}\""
         }
     }
 
@@ -79,18 +91,24 @@ dependencies {
     // Security (EncryptedSharedPreferences)
     implementation 'androidx.security:security-crypto:1.1.0-alpha06'
 
-    // Location Services (still needed for MyLocationNewOverlay)
+    // Location Services
     implementation 'com.google.android.gms:play-services-location:21.3.0'
 
-    //OpenStreetMap
-    implementation 'org.osmdroid:osmdroid-android:6.1.17'
+    // Google Maps & Places
+    implementation 'com.google.android.gms:play-services-maps:18.2.0'
+    implementation 'com.google.maps.android:android-maps-utils:3.4.0'
+    implementation 'com.google.android.libraries.places:places:3.3.0'
     // Google Sign-In
     implementation 'com.google.android.gms:play-services-auth:21.2.0'
+    implementation 'com.google.android.gms:play-services-auth-api-phone:18.1.0'
 
     // Firebase (FCM & Auth)
     implementation platform('com.google.firebase:firebase-bom:33.5.1')
+    implementation 'com.google.firebase:firebase-analytics'
     implementation 'com.google.firebase:firebase-messaging'
     implementation 'com.google.firebase:firebase-auth'
+    implementation 'com.google.firebase:firebase-crashlytics'
+    implementation 'com.google.firebase:firebase-perf'
 
     // Razorpay Payment SDK
     implementation 'com.razorpay:checkout:1.6.41'
@@ -107,6 +125,15 @@ dependencies {
 
     // Chart (for admin dashboard)
     implementation 'com.github.PhilJay:MPAndroidChart:v3.1.0'
+
+    // CameraX
+    def camerax_version = "1.3.1"
+    implementation "androidx.camera:camera-core:${camerax_version}"
+    implementation "androidx.camera:camera-camera2:${camerax_version}"
+    implementation "androidx.camera:camera-lifecycle:${camerax_version}"
+    implementation "androidx.camera:camera-video:${camerax_version}"
+    implementation "androidx.camera:camera-view:${camerax_version}"
+    implementation "androidx.camera:camera-extensions:${camerax_version}"
 
     // Testing
     testImplementation 'junit:junit:4.13.2'

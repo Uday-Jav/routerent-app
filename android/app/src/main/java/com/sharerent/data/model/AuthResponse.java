@@ -10,6 +10,10 @@ public class AuthResponse {
     public String accessToken;
     @SerializedName("refreshToken")
     public String refreshToken;
+    @SerializedName("tokenType")
+    public String tokenType;
+    @SerializedName("accessTokenExpiresIn")
+    public long accessTokenExpiresIn;
     @SerializedName("newUser")
     public boolean newUser;
     @SerializedName("user")
@@ -34,5 +38,7 @@ public class AuthResponse {
         public double rating;
         @SerializedName("phoneVerified")
         public boolean phoneVerified;
+        @SerializedName("emailVerified")
+        public boolean emailVerified;
     }
 }

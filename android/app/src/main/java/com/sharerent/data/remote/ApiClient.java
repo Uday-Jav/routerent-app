@@ -8,7 +8,16 @@ import com.sharerent.ShareRentApp;
 import com.sharerent.util.NetworkErrorUtil;
 import com.sharerent.util.NetworkMonitor;
 
+import java.io.IOException;
+import java.net.ConnectException;
+import java.net.SocketTimeoutException;
+import java.net.URI;
+import java.net.UnknownHostException;
+import java.util.Arrays;
+import java.util.concurrent.TimeUnit;
+
 import okhttp3.CertificatePinner;
+import okhttp3.ConnectionSpec;
 import okhttp3.Interceptor;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -17,32 +26,21 @@ import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
 
-import java.io.IOException;
-import java.net.ConnectException;
-import java.net.SocketTimeoutException;
-import java.net.UnknownHostException;
-import java.util.concurrent.TimeUnit;
-
 /**
  * Singleton Retrofit client with:
- * - SSL Certificate Pinning (blocks MITM attacks)
- * - JWT Auth interceptor (auto-attaches Bearer token)
- * - Logging (debug only)
- * - 30s connect / read / write timeouts
+ * - TLS-only backend transport
+ * - Certificate pinning for the production backend
+ * - JWT auth interceptor
+ * - Debug logging with sensitive headers redacted
  */
 public class ApiClient {
 
     private static final String TAG = "ApiClient";
-    private static Retrofit retrofit;
+    private static final String PROD_API_HOST = "rental-backend-fxa1.onrender.com";
+    private static final String PROD_PIN_LEAF = "sha256/IX2/a47sFHkF9jewioc5OzEDzS0dNQjNMCX8PCQ26Pg=";
+    private static final String PROD_PIN_INTERMEDIATE = "sha256/kIdp6NNEd8wsugYyyIYFsi1ylMCED3hZbSR8ZFsa/A4=";
 
-    // ── SSL Certificate Pins ────────────────────────────────────────────────────
-    // Generate from: openssl s_client -connect api.sharerent.in:443 | openssl x509
-    // -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256
-    // -binary | base64
-    // Add a BACKUP pin in case of cert rotation
-    private static final String SSL_PIN_PRIMARY = "sha256/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
-    private static final String SSL_PIN_BACKUP = "sha256/BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=";
-    private static final String API_HOST = "api.sharerent.in";
+    private static Retrofit retrofit;
 
     private ApiClient() {
     }
@@ -52,10 +50,10 @@ public class ApiClient {
             synchronized (ApiClient.class) {
                 if (retrofit == null) {
                     String resolvedBaseUrl = resolveBaseUrl();
-                    Log.i(TAG, "Using backend base URL: " + resolvedBaseUrl);
+                    Log.i(TAG, "Using secure backend base URL: " + resolvedBaseUrl);
                     retrofit = new Retrofit.Builder()
                             .baseUrl(resolvedBaseUrl)
-                            .client(buildOkHttpClient())
+                            .client(buildOkHttpClient(resolvedBaseUrl))
                             .addConverterFactory(GsonConverterFactory.create())
                             .build();
                 }
@@ -64,34 +62,33 @@ public class ApiClient {
         return retrofit;
     }
 
-    private static OkHttpClient buildOkHttpClient() {
+    private static OkHttpClient buildOkHttpClient(String baseUrl) {
+        String host = requirePinnedHost(baseUrl);
+
         OkHttpClient.Builder builder = new OkHttpClient.Builder()
                 .connectTimeout(BuildConfig.DEBUG ? 8 : 20, TimeUnit.SECONDS)
                 .readTimeout(BuildConfig.DEBUG ? 12 : 25, TimeUnit.SECONDS)
                 .writeTimeout(BuildConfig.DEBUG ? 12 : 25, TimeUnit.SECONDS)
+                .followRedirects(false)
+                .followSslRedirects(false)
+                .connectionSpecs(Arrays.asList(ConnectionSpec.RESTRICTED_TLS, ConnectionSpec.MODERN_TLS))
+                .certificatePinner(buildCertificatePinner(host))
                 .addInterceptor(authInterceptor())
                 .addInterceptor(sessionTimeoutInterceptor())
+                .addInterceptor(analyticsInterceptor())
                 .addInterceptor(reliabilityInterceptor());
 
-        // SSL pinning only in release builds
-        if (!BuildConfig.DEBUG) {
-            builder.certificatePinner(new CertificatePinner.Builder()
-                    .add(API_HOST, SSL_PIN_PRIMARY)
-                    .add(API_HOST, SSL_PIN_BACKUP)
-                    .build());
-        }
-
-        // HTTP logging in debug builds only
         if (BuildConfig.DEBUG) {
             HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
-            logging.setLevel(HttpLoggingInterceptor.Level.BODY);
+            logging.redactHeader("Authorization");
+            logging.redactHeader("X-Refresh-Token");
+            logging.setLevel(HttpLoggingInterceptor.Level.BASIC);
             builder.addInterceptor(logging);
         }
 
         return builder.build();
     }
 
-    /** Attaches the JWT Bearer token to every authenticated request. */
     private static Interceptor authInterceptor() {
         return chain -> {
             String token = ShareRentApp.getInstance()
@@ -104,19 +101,33 @@ public class ApiClient {
         };
     }
 
-    /** Intercepts 401 responses and clears session (forces re-login). */
     private static Interceptor sessionTimeoutInterceptor() {
         return chain -> {
             Response response = chain.proceed(chain.request());
             if (response.code() == 401) {
-                // Clear state on separate thread or via main loop to avoid blocking interceptor
                 ShareRentApp.getInstance().getSessionManager().clearSession();
             }
             return response;
         };
     }
 
-    /** Handles retries for transient network errors (503, 504, IOException). */
+    private static Interceptor analyticsInterceptor() {
+        return chain -> {
+            Request request = chain.request();
+            try {
+                Response response = chain.proceed(request);
+                if (!response.isSuccessful() && response.code() >= 400) {
+                    com.sharerent.util.AnalyticsHelper.getInstance()
+                            .logApiFailure(request.url().encodedPath(), response.code(), null);
+                }
+                return response;
+            } catch (IOException e) {
+                com.sharerent.util.AnalyticsHelper.getInstance().recordException(e);
+                throw e;
+            }
+        };
+    }
+
     private static Interceptor reliabilityInterceptor() {
         return chain -> {
             Request request = chain.request();
@@ -163,10 +174,6 @@ public class ApiClient {
             String message = NetworkErrorUtil.toUserMessage(exception);
             if (BuildConfig.DEBUG) {
                 message += " Backend: " + resolvedBaseUrl;
-                if (isLocalOnlyUrl(resolvedBaseUrl) && !isProbablyEmulator()) {
-                    message += ". Real devices cannot use localhost, 127.0.0.1, or 10.0.2.2. "
-                            + "Use a LAN IP or the hosted backend.";
-                }
             }
             return new IOException(message, exception);
         }
@@ -179,12 +186,17 @@ public class ApiClient {
         }
     }
 
-    /** Utility to parse error message from backend JSON response. */
     public static String getErrorMessage(retrofit2.Response<?> response) {
         try {
             if (response.errorBody() != null) {
                 String errorStr = response.errorBody().string();
                 com.google.gson.JsonObject json = com.google.gson.JsonParser.parseString(errorStr).getAsJsonObject();
+                if (json.has("fieldErrors") && json.get("fieldErrors").isJsonObject()) {
+                    com.google.gson.JsonObject fieldErrors = json.getAsJsonObject("fieldErrors");
+                    for (java.util.Map.Entry<String, com.google.gson.JsonElement> entry : fieldErrors.entrySet()) {
+                        return entry.getValue().getAsString();
+                    }
+                }
                 if (json.has("message")) {
                     return json.get("message").getAsString();
                 }
@@ -195,14 +207,34 @@ public class ApiClient {
         return "Unknown error occurred";
     }
 
+    public static Integer getRetryAfterSeconds(retrofit2.Response<?> response) {
+        if (response == null) {
+            return null;
+        }
+
+        String retryAfter = response.headers().get("X-RateLimit-Retry-After-Seconds");
+        if (retryAfter == null) {
+            retryAfter = response.headers().get("Retry-After");
+        }
+        if (retryAfter == null || retryAfter.trim().isEmpty()) {
+            return null;
+        }
+
+        try {
+            return Integer.parseInt(retryAfter.trim());
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
+    }
+
     public static <T> T createService(Class<T> serviceClass) {
         return getInstance().create(serviceClass);
     }
 
     private static String resolveBaseUrl() {
-        String override = adaptBaseUrlForCurrentDevice(normalizeBaseUrl(BuildConfig.BACKEND_URL_OVERRIDE));
+        String override = normalizeBaseUrl(BuildConfig.BACKEND_URL_OVERRIDE);
         if (!override.isEmpty()) {
-            return override;
+            return requireHttpsBaseUrl(override, "BuildConfig.BACKEND_URL_OVERRIDE");
         }
 
         String configured = adaptBaseUrlForCurrentDevice(normalizeBaseUrl(BuildConfig.BASE_URL));
@@ -211,13 +243,13 @@ public class ApiClient {
         }
 
         if (isProbablyEmulator()) {
-            String emulatorUrl = normalizeBaseUrl(BuildConfig.EMULATOR_BASE_URL);
+            String emulatorUrl = adaptBaseUrlForCurrentDevice(normalizeBaseUrl(BuildConfig.EMULATOR_BASE_URL));
             if (!emulatorUrl.isEmpty()) {
                 return emulatorUrl;
             }
         }
 
-        String deviceUrl = normalizeBaseUrl(BuildConfig.DEVICE_BASE_URL);
+        String deviceUrl = requireHttpsBaseUrl(normalizeBaseUrl(BuildConfig.DEVICE_BASE_URL), "BuildConfig.DEVICE_BASE_URL");
         if (!deviceUrl.isEmpty()) {
             return deviceUrl;
         }
@@ -230,26 +262,19 @@ public class ApiClient {
             return "";
         }
 
-        if (!isLocalOnlyUrl(candidateUrl)) {
+        if (isAllowedUrl(candidateUrl)) {
             return candidateUrl;
         }
 
-        if (isProbablyEmulator()) {
-            if (candidateUrl.contains("127.0.0.1") || candidateUrl.contains("localhost")) {
-                String emulatorUrl = normalizeBaseUrl(BuildConfig.EMULATOR_BASE_URL);
-                if (!emulatorUrl.isEmpty()) {
-                    return emulatorUrl;
-                }
+        String secureDeviceUrl = normalizeBaseUrl(BuildConfig.DEVICE_BASE_URL);
+        if (isAllowedUrl(secureDeviceUrl)) {
+            if (BuildConfig.DEBUG) {
+                Log.w(TAG, "Rejected insecure backend URL and fell back to secure hosted backend.");
             }
-            return candidateUrl;
+            return secureDeviceUrl;
         }
 
-        String deviceUrl = normalizeBaseUrl(BuildConfig.DEVICE_BASE_URL);
-        if (!deviceUrl.isEmpty() && !isLocalOnlyUrl(deviceUrl)) {
-            return deviceUrl;
-        }
-
-        return candidateUrl;
+        return requireHttpsBaseUrl(candidateUrl, "backend base URL");
     }
 
     private static String normalizeBaseUrl(String rawUrl) {
@@ -263,14 +288,48 @@ public class ApiClient {
         return trimmed.endsWith("/") ? trimmed : trimmed + "/";
     }
 
-    private static boolean isLocalOnlyUrl(String url) {
+    private static boolean isAllowedUrl(String url) {
+        if (url == null) return false;
+        String lowerUrl = url.toLowerCase();
+        return lowerUrl.startsWith("https://") || (BuildConfig.DEBUG && lowerUrl.startsWith("http://"));
+    }
+
+    private static String requireHttpsBaseUrl(String url, String source) {
         if (url == null || url.isEmpty()) {
-            return false;
+            return "";
         }
-        String normalized = url.toLowerCase();
-        return normalized.contains("10.0.2.2")
-                || normalized.contains("127.0.0.1")
-                || normalized.contains("localhost");
+        if (!isAllowedUrl(url)) {
+            throw new IllegalStateException(source + " must use HTTPS. Cleartext HTTP is disabled.");
+        }
+        return url;
+    }
+
+    private static String requirePinnedHost(String baseUrl) {
+        URI uri = URI.create(requireHttpsBaseUrl(baseUrl, "ApiClient base URL"));
+        String host = uri.getHost();
+        if (host == null || host.isBlank()) {
+            throw new IllegalStateException("ApiClient base URL host is invalid.");
+        }
+
+        if (PROD_API_HOST.equalsIgnoreCase(host)) {
+            return PROD_API_HOST;
+        }
+
+        if (BuildConfig.DEBUG) {
+            Log.w(TAG, "No certificate pins configured for host " + host + ". Falling back to platform TLS validation.");
+            return host;
+        }
+
+        throw new IllegalStateException("No certificate pins configured for release host: " + host);
+    }
+
+    private static CertificatePinner buildCertificatePinner(String host) {
+        CertificatePinner.Builder builder = new CertificatePinner.Builder();
+        if (PROD_API_HOST.equalsIgnoreCase(host)) {
+            builder.add(PROD_API_HOST, PROD_PIN_LEAF)
+                    .add(PROD_API_HOST, PROD_PIN_INTERMEDIATE);
+        }
+        return builder.build();
     }
 
     private static boolean isProbablyEmulator() {

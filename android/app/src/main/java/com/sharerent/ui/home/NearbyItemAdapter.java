@@ -9,6 +9,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
 import com.sharerent.R;
 
 import java.util.ArrayList;
@@ -80,14 +81,31 @@ public class NearbyItemAdapter extends RecyclerView.Adapter<NearbyItemAdapter.Vi
         // Distance / location
         holder.tvDistance.setText(item.getDistance());
 
-        // Load image if available
+        // Load item image
         String photoUrl = item.getFirstPhotoUrl();
         if (photoUrl != null && !photoUrl.isEmpty()) {
-            // In production, use Glide/Picasso here
-            // Glide.with(holder.itemView).load(photoUrl).into(holder.ivItemImage);
-            holder.ivItemImage.setImageResource(R.drawable.ic_search); // placeholder
+            Glide.with(holder.itemView)
+                    .load(photoUrl)
+                    .placeholder(android.R.drawable.ic_menu_gallery)
+                    .error(android.R.drawable.ic_menu_gallery)
+                    .centerCrop()
+                    .into(holder.ivItemImage);
         } else {
-            holder.ivItemImage.setImageResource(R.drawable.ic_search); // placeholder
+            holder.ivItemImage.setImageResource(android.R.drawable.ic_menu_gallery);
+        }
+
+        // Load owner image
+        if (item.item != null && item.item.owner != null
+                && item.item.owner.profilePhotoUrl != null
+                && !item.item.owner.profilePhotoUrl.isEmpty()) {
+            Glide.with(holder.itemView)
+                    .load(item.item.owner.profilePhotoUrl)
+                    .placeholder(android.R.drawable.ic_menu_camera)
+                    .error(android.R.drawable.ic_menu_camera)
+                    .centerCrop()
+                    .into(holder.ivOwnerPhoto);
+        } else {
+            holder.ivOwnerPhoto.setImageResource(android.R.drawable.ic_menu_camera);
         }
 
         // Click
@@ -97,6 +115,15 @@ public class NearbyItemAdapter extends RecyclerView.Adapter<NearbyItemAdapter.Vi
         if (holder.btnRequest != null) {
             holder.btnRequest.setOnClickListener(v -> listener.onItemClick(item));
         }
+
+        holder.itemView.setAlpha(0f);
+        holder.itemView.setTranslationY(20f);
+        holder.itemView.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(260)
+                .setStartDelay(Math.min(position * 35L, 220L))
+                .start();
     }
 
     @Override

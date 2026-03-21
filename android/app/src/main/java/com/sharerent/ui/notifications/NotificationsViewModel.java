@@ -81,4 +81,26 @@ public class NotificationsViewModel extends ViewModel {
             }
         });
     }
+
+    public void deleteNotification(String notificationId) {
+        ShareRentApi api = ApiClient.createService(ShareRentApi.class);
+        api.deleteNotification(notificationId).enqueue(new Callback<Map<String, String>>() {
+            @Override
+            public void onResponse(Call<Map<String, String>> call, Response<Map<String, String>> response) {
+                if (response.isSuccessful()) {
+                    List<Notification> currentList = notifications.getValue();
+                    if (currentList != null) {
+                        java.util.List<Notification> updatedList = new java.util.ArrayList<>(currentList);
+                        updatedList.removeIf(n -> n.id.equals(notificationId));
+                        notifications.setValue(updatedList);
+                    }
+                }
+            }
+
+            @Override
+            public void onFailure(Call<Map<String, String>> call, Throwable t) {
+                // handle failure softly
+            }
+        });
+    }
 }

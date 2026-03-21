@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.media.RingtoneManager;
 import android.os.Build;
+import android.util.Log;
 
 import androidx.core.app.NotificationCompat;
 
@@ -16,7 +17,7 @@ import com.sharerent.R;
 import com.sharerent.ui.main.MainActivity;
 
 /**
- * FCM Messaging Service — receives push notifications from Firebase.
+ * FCM Messaging Service - receives push notifications from Firebase.
  *
  * Handles:
  * - Booking request/approval/rejection notifications
@@ -28,12 +29,12 @@ public class ShareRentFcmService extends FirebaseMessagingService {
 
     private static final String CHANNEL_ID = "sharerent_notifications";
     private static final String CHANNEL_NAME = "ShareRent Notifications";
+    private static final String TAG = "ShareRentFcmService";
 
     @Override
     public void onMessageReceived(RemoteMessage remoteMessage) {
         super.onMessageReceived(remoteMessage);
 
-        // Extract notification payload
         String title = "ShareRent";
         String body = "You have a new update";
 
@@ -41,7 +42,6 @@ public class ShareRentFcmService extends FirebaseMessagingService {
             title = remoteMessage.getNotification().getTitle();
             body = remoteMessage.getNotification().getBody();
         } else if (!remoteMessage.getData().isEmpty()) {
-            // Data-only message (arrives even when app is in background)
             title = remoteMessage.getData().getOrDefault("title", title);
             body = remoteMessage.getData().getOrDefault("body", body);
         }
@@ -57,7 +57,6 @@ public class ShareRentFcmService extends FirebaseMessagingService {
     @Override
     public void onNewToken(String token) {
         super.onNewToken(token);
-        // Sync token to backend (fire-and-forget)
         syncTokenToBackend(token);
     }
 
@@ -103,18 +102,29 @@ public class ShareRentFcmService extends FirebaseMessagingService {
     }
 
     private void syncTokenToBackend(String token) {
-        // Uses Retrofit to update device_token on the user record
-        // Async operation — handled by background thread
         new Thread(() -> {
             try {
+                String accessToken = com.sharerent.ShareRentApp.getInstance()
+                        .getSessionManager()
+                        .getAccessToken();
+                if (accessToken == null || accessToken.isBlank()) {
+                    Log.d(TAG, "Skipping token sync: no active session.");
+                    return;
+                }
+
                 java.util.Map<String, String> body = new java.util.HashMap<>();
                 body.put("deviceToken", token);
-                com.sharerent.data.remote.ApiClient
+
+                retrofit2.Response<java.util.Map<String, String>> response = com.sharerent.data.remote.ApiClient
                         .createService(com.sharerent.data.remote.ShareRentApi.class)
-                        .sendLocation(new java.util.HashMap<>())
+                        .updateDeviceToken(body)
                         .execute();
-            } catch (Exception ignored) {
-                // Will retry on next token refresh
+
+                if (!response.isSuccessful()) {
+                    Log.w(TAG, "Device token sync failed with status " + response.code());
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "Device token sync failed", e);
             }
         }).start();
     }

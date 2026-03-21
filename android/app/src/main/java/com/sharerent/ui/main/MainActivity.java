@@ -2,8 +2,7 @@ package com.sharerent.ui.main;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.view.Menu;
-import android.view.MenuItem;
+import android.util.Log;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.navigation.NavController;
@@ -11,18 +10,29 @@ import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.NavigationUI;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.firebase.messaging.FirebaseMessaging;
 import com.sharerent.R;
 import com.sharerent.ShareRentApp;
+import com.sharerent.data.remote.ApiClient;
+import com.sharerent.data.remote.ShareRentApi;
 import com.sharerent.databinding.ActivityMainBinding;
 import com.sharerent.ui.auth.LoginActivity;
 import com.sharerent.util.SessionManager;
 
+import java.util.HashMap;
+import java.util.Map;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+
 /**
- * MainActivity — hosts the bottom navigation and Navigation Component.
+ * MainActivity - hosts the bottom navigation and Navigation Component.
  * Shows Admin tab only for admin users.
  */
 public class MainActivity extends AppCompatActivity {
 
+    private static final String TAG = "MainActivity";
     private ActivityMainBinding binding;
     private NavController navController;
 
@@ -33,17 +43,18 @@ public class MainActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
 
         setupNavigation();
+        syncPushToken();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
 
-        // Session timeout check
-        ShareRentApp.getInstance().getSessionManager().refreshActivity();
         if (ShareRentApp.getInstance().getSessionManager().isSessionTimedOut()) {
             logout();
+            return;
         }
+        ShareRentApp.getInstance().getSessionManager().refreshActivity();
     }
 
     private void setupNavigation() {
@@ -53,7 +64,6 @@ public class MainActivity extends AppCompatActivity {
         if (navHostFragment != null) {
             navController = navHostFragment.getNavController();
             BottomNavigationView bottomNav = binding.bottomNavigation;
-
             NavigationUI.setupWithNavController(bottomNav, navController);
         }
     }
@@ -64,5 +74,37 @@ public class MainActivity extends AppCompatActivity {
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
         finish();
+    }
+
+    private void syncPushToken() {
+        SessionManager sessionManager = ShareRentApp.getInstance().getSessionManager();
+        String accessToken = sessionManager.getAccessToken();
+        if (accessToken == null || accessToken.isBlank()) {
+            return;
+        }
+
+        FirebaseMessaging.getInstance().getToken().addOnSuccessListener(token -> {
+            if (token == null || token.isBlank()) {
+                return;
+            }
+
+            Map<String, String> body = new HashMap<>();
+            body.put("deviceToken", token);
+
+            ShareRentApi api = ApiClient.createService(ShareRentApi.class);
+            api.updateDeviceToken(body).enqueue(new Callback<Map<String, String>>() {
+                @Override
+                public void onResponse(Call<Map<String, String>> call, Response<Map<String, String>> response) {
+                    if (!response.isSuccessful()) {
+                        Log.w(TAG, "Push token sync failed with status " + response.code());
+                    }
+                }
+
+                @Override
+                public void onFailure(Call<Map<String, String>> call, Throwable t) {
+                    Log.w(TAG, "Push token sync failed", t);
+                }
+            });
+        });
     }
 }

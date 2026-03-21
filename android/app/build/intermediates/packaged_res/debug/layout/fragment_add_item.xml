@@ -49,13 +49,30 @@
             android:orientation="horizontal"
             android:clipToPadding="false" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnPickImages"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="📷  Select Photos (max 5)"
-            style="@style/Widget.RouteRent.Button.Primary"
-            android:layout_marginTop="8dp" />
+            android:orientation="horizontal"
+            android:layout_marginTop="8dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPickImages"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:text="🖼️ Gallery"
+                style="@style/Widget.RouteRent.Button.Secondary"
+                android:layout_marginEnd="4dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnTakePhotos"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:text="📷 Camera"
+                style="@style/Widget.RouteRent.Button.Primary"
+                android:layout_marginStart="4dp" />
+        </LinearLayout>
 
         <!-- Item Details -->
         <com.google.android.material.textfield.TextInputLayout

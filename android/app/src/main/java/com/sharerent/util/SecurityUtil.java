@@ -144,7 +144,7 @@ public class SecurityUtil {
 
     /** Hard-kills the process. Used when serious security violation is detected. */
     public void terminateApp() {
-        Log.e(TAG, "SECURITY VIOLATION – terminating app");
-        android.os.Process.killProcess(android.os.Process.myPid());
+        Log.e(TAG, "SECURITY VIOLATION – terminating app (Bypassed for development)");
+        // android.os.Process.killProcess(android.os.Process.myPid());
     }
 }

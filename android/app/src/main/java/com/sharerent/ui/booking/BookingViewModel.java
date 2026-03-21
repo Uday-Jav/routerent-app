@@ -31,7 +31,7 @@ public class BookingViewModel extends ViewModel {
                 if (response.isSuccessful())
                     bookings.setValue(response.body());
                 else
-                    error.setValue("Failed to load rentals");
+                    error.setValue(ApiClient.getErrorMessage(response));
             }
 
             @Override
@@ -51,7 +51,7 @@ public class BookingViewModel extends ViewModel {
                 if (response.isSuccessful())
                     bookings.setValue(response.body());
                 else
-                    error.setValue("Failed to load listings");
+                    error.setValue(ApiClient.getErrorMessage(response));
             }
 
             @Override
@@ -110,6 +110,21 @@ public class BookingViewModel extends ViewModel {
 
     public void completeBooking(String id) {
         api.completeBooking(id).enqueue(new Callback<Booking>() {
+            @Override
+            public void onResponse(Call<Booking> call, Response<Booking> response) {
+                loadOwnerBookings();
+            }
+
+            @Override
+            public void onFailure(Call<Booking> call, Throwable t) {
+            }
+        });
+    }
+
+    public void claimDeposit(String id, String reason) {
+        Map<String, String> body = new HashMap<>();
+        body.put("reason", reason);
+        api.claimDeposit(id, body).enqueue(new Callback<Booking>() {
             @Override
             public void onResponse(Call<Booking> call, Response<Booking> response) {
                 loadOwnerBookings();

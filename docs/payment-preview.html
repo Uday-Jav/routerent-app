@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RouteRent Payment Preview</title>
+  <style>
+    :root {
+      --bg: #e9f4f2;
+      --surface: rgba(255, 255, 255, 0.82);
+      --surface-solid: #ffffff;
+      --line: #d7e4e4;
+      --text: #102024;
+      --muted: #4e6a73;
+      --hint: #78909a;
+      --teal: #09b884;
+      --teal-dark: #047857;
+      --orange: #f59e0b;
+      --blue: #0ea5e9;
+      --green: #16a34a;
+      --red: #dc2626;
+      --hero-a: rgba(124, 58, 237, 0.10);
+      --hero-b: rgba(0, 230, 118, 0.10);
+      --shadow: 0 28px 80px rgba(16, 32, 36, 0.12);
+      --mono: "JetBrains Mono", "Consolas", monospace;
+      --sans: "DM Sans", "Segoe UI", "Trebuchet MS", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--sans);
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(9, 184, 132, 0.18), transparent 30%),
+        radial-gradient(circle at right 10% top 20%, rgba(14, 165, 233, 0.12), transparent 22%),
+        linear-gradient(180deg, #f7fbfa 0%, #edf6f5 100%);
+    }
+
+    .canvas {
+      width: 1600px;
+      min-height: 1080px;
+      margin: 0 auto;
+      padding: 56px 64px 64px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 999px;
+      filter: blur(12px);
+      opacity: 0.6;
+      pointer-events: none;
+    }
+
+    .orb.one {
+      width: 260px;
+      height: 260px;
+      left: -40px;
+      top: -20px;
+      background: rgba(9, 184, 132, 0.14);
+    }
+
+    .orb.two {
+      width: 280px;
+      height: 280px;
+      right: -60px;
+      bottom: 40px;
+      background: rgba(14, 165, 233, 0.12);
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border: 1px solid rgba(9, 184, 132, 0.22);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.78);
+      color: var(--teal-dark);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      backdrop-filter: blur(14px);
+    }
+
+    .eyebrow .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--teal);
+      box-shadow: 0 0 0 8px rgba(9, 184, 132, 0.12);
+    }
+
+    h1 {
+      margin: 20px 0 12px;
+      max-width: 900px;
+      font-size: 48px;
+      line-height: 1.04;
+      letter-spacing: -0.04em;
+    }
+
+    .intro {
+      max-width: 980px;
+      font-size: 20px;
+      line-height: 1.6;
+      color: var(--muted);
+      margin-bottom: 36px;
+    }
+
+    .screens {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 34px;
+      align-items: start;
+    }
+
+    .phone-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .phone-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+    }
+
+    .phone-label h2 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: -0.03em;
+    }
+
+    .phone-label span {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .phone {
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 14px;
+      border-radius: 40px;
+      background: linear-gradient(180deg, #13252d 0%, #0d171a 100%);
+      box-shadow: 0 38px 90px rgba(16, 32, 36, 0.22);
+    }
+
+    .notch {
+      width: 160px;
+      height: 22px;
+      border-radius: 0 0 16px 16px;
+      background: #081014;
+      margin: 0 auto 8px;
+    }
+
+    .screen {
+      height: 900px;
+      border-radius: 28px;
+      background: var(--bg);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 24px 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .icons {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+      color: var(--muted);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.84);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .pill strong {
+      color: var(--text);
+    }
+
+    .glass {
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(215, 228, 228, 0.9);
+      box-shadow: var(--shadow);
+    }
+
+    .hero {
+      height: 255px;
+      margin: 10px 20px 0;
+      border-radius: 28px;
+      background:
+        linear-gradient(180deg, rgba(16, 32, 36, 0.08), rgba(16, 32, 36, 0.22)),
+        radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.14), transparent 30%),
+        linear-gradient(135deg, #b4c7cd, #8da0a8 42%, #60717a 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: auto -30px -80px auto;
+      width: 240px;
+      height: 240px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      filter: blur(6px);
+    }
+
+    .back {
+      position: absolute;
+      top: 18px;
+      left: 18px;
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .price-chip {
+      position: absolute;
+      right: 16px;
+      bottom: 16px;
+      padding: 10px 14px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #15d59b 0%, #77f5c4 100%);
+      color: #05241a;
+      font-weight: 800;
+      box-shadow: 0 16px 28px rgba(9, 184, 132, 0.24);
+    }
+
+    .price-chip small {
+      display: block;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      opacity: 0.74;
+    }
+
+    .owner-card,
+    .section {
+      margin: 18px 20px 0;
+      border-radius: 24px;
+      padding: 18px;
+    }
+
+    .owner-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid var(--line);
+    }
+
+    .avatar {
+      width: 52px;
+      height: 52px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #7dd3fc 0%, #0ea5e9 100%);
+      display: grid;
+      place-items: center;
+      color: white;
+      font-weight: 800;
+    }
+
+    .owner-main {
+      flex: 1;
+    }
+
+    .owner-name {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .owner-meta {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .rating {
+      padding: 7px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.78);
+      color: var(--orange);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .section h3 {
+      margin: 0;
+      font-size: 24px;
+      letter-spacing: -0.04em;
+    }
+
+    .section p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      line-height: 1.55;
+      font-size: 14px;
+    }
+
+    .summary-card {
+      margin: 18px 20px 0;
+      padding: 18px;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid var(--line);
+    }
+
+    .summary-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .summary-head strong {
+      font-size: 16px;
+    }
+
+    .escrow-badge {
+      display: inline-flex;
+      gap: 7px;
+      align-items: center;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: rgba(14, 165, 233, 0.10);
+      color: #0b7db1;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .escrow-badge .shield {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      background: #0ea5e9;
+      position: relative;
+    }
+
+    .escrow-badge .shield::after {
+      content: "";
+      position: absolute;
+      left: 4px;
+      top: 3px;
+      width: 6px;
+      height: 8px;
+      border-radius: 0 0 4px 4px;
+      background: #fff;
+      opacity: 0.9;
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 0;
+      border-top: 1px solid rgba(215, 228, 228, 0.86);
+    }
+
+    .row:first-of-type {
+      border-top: 0;
+      padding-top: 4px;
+    }
+
+    .row label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .row strong {
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+
+    .row .mono {
+      font-family: var(--mono);
+      font-weight: 800;
+      font-size: 17px;
+    }
+
+    .rent {
+      color: var(--teal-dark);
+    }
+
+    .deposit {
+      color: var(--orange);
+    }
+
+    .total {
+      color: var(--text);
+    }
+
+    .trust-list {
+      margin: 16px 20px 0;
+      display: grid;
+      gap: 12px;
+    }
+
+    .trust-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .trust-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      font-weight: 800;
+      color: white;
+    }
+
+    .trust-icon.blue {
+      background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+    }
+
+    .trust-icon.teal {
+      background: linear-gradient(135deg, #34d399, #09b884);
+    }
+
+    .trust-icon.amber {
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    }
+
+    .bottom-cta {
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      bottom: 18px;
+      padding: 18px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      box-shadow: 0 -10px 40px rgba(16, 32, 36, 0.08);
+    }
+
+    .cta-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .cta-top span {
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 800;
+    }
+
+    .cta-top strong {
+      font-size: 28px;
+      font-family: var(--mono);
+      letter-spacing: -0.04em;
+    }
+
+    .button {
+      width: 100%;
+      border: 0;
+      padding: 18px 16px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, var(--teal) 0%, #15d59b 100%);
+      color: #042217;
+      font-weight: 900;
+      font-size: 17px;
+      letter-spacing: -0.01em;
+      box-shadow: 0 18px 28px rgba(9, 184, 132, 0.22);
+    }
+
+    .button-sub {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .wallet-top {
+      margin: 10px 20px 0;
+      padding: 24px 22px;
+      border-radius: 28px;
+      background:
+        linear-gradient(135deg, var(--hero-a) 0%, var(--hero-b) 100%),
+        var(--surface-solid);
+      border: 1px solid rgba(124, 58, 237, 0.16);
+    }
+
+    .wallet-top .mini {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .wallet-top .amount {
+      margin-top: 10px;
+      font-size: 42px;
+      font-family: var(--mono);
+      font-weight: 900;
+      color: var(--teal);
+      letter-spacing: -0.05em;
+    }
+
+    .lock-chip {
+      margin-top: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .lock-chip strong {
+      color: var(--orange);
+    }
+
+    .actions {
+      margin: 16px 20px 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .action {
+      padding: 16px 8px 14px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.84);
+      border: 1px solid var(--line);
+      text-align: center;
+    }
+
+    .action .icon {
+      width: 42px;
+      height: 42px;
+      margin: 0 auto 10px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      font-weight: 900;
+    }
+
+    .action .icon.teal {
+      background: rgba(9, 184, 132, 0.10);
+      color: var(--teal);
+    }
+
+    .action .icon.orange {
+      background: rgba(249, 115, 22, 0.10);
+      color: #f97316;
+    }
+
+    .action .icon.amber {
+      background: rgba(245, 158, 11, 0.10);
+      color: var(--orange);
+    }
+
+    .action strong {
+      display: block;
+      font-size: 13px;
+    }
+
+    .chips {
+      margin: 16px 20px 0;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .chip {
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(9, 184, 132, 0.22);
+      background: rgba(255, 255, 255, 0.8);
+      color: var(--teal-dark);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .wallet-section {
+      margin: 24px 20px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .wallet-section h3 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: -0.03em;
+    }
+
+    .toggle {
+      display: inline-flex;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.84);
+      border: 1px solid var(--line);
+    }
+
+    .toggle span {
+      padding: 7px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .toggle .active {
+      background: rgba(9, 184, 132, 0.10);
+      color: var(--teal-dark);
+    }
+
+    .transactions {
+      margin: 12px 14px 0;
+      background: rgba(255, 255, 255, 0.84);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      overflow: hidden;
+    }
+
+    .txn {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 18px;
+      border-top: 1px solid rgba(215, 228, 228, 0.72);
+    }
+
+    .txn:first-child {
+      border-top: 0;
+    }
+
+    .txn .ticon {
+      width: 42px;
+      height: 42px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      font-weight: 900;
+      background: rgba(9, 184, 132, 0.10);
+      color: var(--teal);
+    }
+
+    .txn .ticon.orange {
+      background: rgba(245, 158, 11, 0.10);
+      color: var(--orange);
+    }
+
+    .txn .ticon.blue {
+      background: rgba(14, 165, 233, 0.10);
+      color: var(--blue);
+    }
+
+    .txn-copy {
+      flex: 1;
+    }
+
+    .txn-copy strong {
+      display: block;
+      font-size: 14px;
+    }
+
+    .txn-copy span {
+      display: block;
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .txn-amt {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 900;
+    }
+
+    .txn-amt.green {
+      color: var(--green);
+    }
+
+    .txn-amt.red {
+      color: var(--red);
+    }
+
+    .txn-amt.amber {
+      color: var(--orange);
+    }
+
+    .footer-note {
+      margin-top: 30px;
+      color: var(--hint);
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="canvas">
+    <div class="orb one"></div>
+    <div class="orb two"></div>
+
+    <div class="eyebrow">
+      <span class="dot"></span>
+      Current Android Payment UI Preview
+    </div>
+
+    <h1>How the payment and wallet flow looks inside the app right now.</h1>
+    <div class="intro">
+      This preview is based on the actual Android layouts already wired in your project:
+      the rental item detail with protected deposit messaging, and the Razorpay-powered wallet screen.
+    </div>
+
+    <div class="screens">
+      <section class="phone-wrap">
+        <div class="phone-label">
+          <h2>Rental Payment Surface</h2>
+          <span>Deposit Protected</span>
+        </div>
+        <div class="phone">
+          <div class="notch"></div>
+          <div class="screen">
+            <div class="status-bar">
+              <span>9:41</span>
+              <div class="icons">
+                <span>5G</span>
+                <span>100%</span>
+              </div>
+            </div>
+
+            <div class="hero">
+              <div class="back">&#8592;</div>
+              <div class="price-chip">
+                <small>Per day</small>
+                &#8377;299
+              </div>
+            </div>
+
+            <div class="owner-card glass">
+              <div class="avatar">AS</div>
+              <div class="owner-main">
+                <div class="owner-name">Aarav Singh</div>
+                <div class="owner-meta">IIT Delhi • UID verified</div>
+              </div>
+              <div class="rating">&#9733; 4.8</div>
+            </div>
+
+            <div class="section glass">
+              <h3>Canon EOS M50 Camera</h3>
+              <p>
+                Smooth handoff flow with in-app trust badges, visible security deposit,
+                and a clear request button before payment confirmation.
+              </p>
+            </div>
+
+            <div class="summary-card glass">
+              <div class="summary-head">
+                <strong>Payment Summary</strong>
+                <div class="escrow-badge">
+                  <span class="shield"></span>
+                  Protected
+                </div>
+              </div>
+
+              <div class="row">
+                <div>
+                  <label>Rent Amount</label>
+                  <strong>4 days x &#8377;299</strong>
+                </div>
+                <div class="mono rent">&#8377;1,196</div>
+              </div>
+
+              <div class="row">
+                <div>
+                  <label>Security Deposit</label>
+                  <strong>Held until return is completed</strong>
+                </div>
+                <div class="mono deposit">&#8377;1,500</div>
+              </div>
+
+              <div class="row">
+                <div>
+                  <label>Total Payable</label>
+                  <strong>Charged upfront</strong>
+                </div>
+                <div class="mono total">&#8377;2,696</div>
+              </div>
+            </div>
+
+            <div class="trust-list">
+              <div class="trust-item glass">
+                <div class="trust-icon teal">&#10003;</div>
+                Student ID verified
+              </div>
+              <div class="trust-item glass">
+                <div class="trust-icon blue">&#128737;</div>
+                Security deposit protected inside the app
+              </div>
+              <div class="trust-item glass">
+                <div class="trust-icon amber">&#128274;</div>
+                In-app chat and payment trail for disputes
+              </div>
+            </div>
+
+            <div class="bottom-cta">
+              <div class="cta-top">
+                <span>Total</span>
+                <strong>&#8377;2,696</strong>
+              </div>
+              <button class="button">Request Rental</button>
+              <div class="button-sub">Razorpay opens after booking confirmation.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="phone-wrap">
+        <div class="phone-label">
+          <h2>Wallet + Razorpay</h2>
+          <span>Implemented</span>
+        </div>
+        <div class="phone">
+          <div class="notch"></div>
+          <div class="screen">
+            <div class="status-bar">
+              <span>9:41</span>
+              <div class="icons">
+                <span>UPI</span>
+                <span>92%</span>
+              </div>
+            </div>
+
+            <div class="wallet-top glass">
+              <div class="mini">Wallet Balance</div>
+              <div class="amount">&#8377;2,840.00</div>
+              <div class="lock-chip">
+                <span>&#128274;</span>
+                Deposit Locked: <strong>&#8377;1,500</strong>
+              </div>
+            </div>
+
+            <div class="actions">
+              <div class="action glass">
+                <div class="icon teal">+</div>
+                <strong>Add Money</strong>
+              </div>
+              <div class="action glass">
+                <div class="icon orange">&#8593;</div>
+                <strong>Withdraw</strong>
+              </div>
+              <div class="action glass">
+                <div class="icon amber">&#128737;</div>
+                <strong>Deposits</strong>
+              </div>
+            </div>
+
+            <div class="chips">
+              <div class="chip">+ &#8377;100</div>
+              <div class="chip">+ &#8377;250</div>
+              <div class="chip">+ &#8377;500</div>
+            </div>
+
+            <div class="wallet-section">
+              <h3>Transactions</h3>
+              <div class="toggle">
+                <span class="active">All</span>
+                <span>In</span>
+                <span>Out</span>
+              </div>
+            </div>
+
+            <div class="transactions glass">
+              <div class="txn">
+                <div class="ticon">R</div>
+                <div class="txn-copy">
+                  <strong>Razorpay wallet top-up</strong>
+                  <span>Today, 2:30 PM</span>
+                </div>
+                <div class="txn-amt green">+&#8377;500</div>
+              </div>
+
+              <div class="txn">
+                <div class="ticon orange">&#128274;</div>
+                <div class="txn-copy">
+                  <strong>Camera booking deposit hold</strong>
+                  <span>Today, 1:05 PM</span>
+                </div>
+                <div class="txn-amt amber">-&#8377;1,500</div>
+              </div>
+
+              <div class="txn">
+                <div class="ticon blue">&#128663;</div>
+                <div class="txn-copy">
+                  <strong>Ride seat earning</strong>
+                  <span>Yesterday, 8:10 PM</span>
+                </div>
+                <div class="txn-amt green">+&#8377;180</div>
+              </div>
+
+              <div class="txn">
+                <div class="ticon orange">&#8593;</div>
+                <div class="txn-copy">
+                  <strong>UPI withdrawal</strong>
+                  <span>Yesterday, 11:42 AM</span>
+                </div>
+                <div class="txn-amt red">-&#8377;700</div>
+              </div>
+            </div>
+
+            <div class="bottom-cta">
+              <div class="cta-top">
+                <span>Quick Add</span>
+                <strong>&#8377;500</strong>
+              </div>
+              <button class="button">Pay Securely with Razorpay</button>
+              <div class="button-sub">UPI-first checkout is already wired in the wallet screen.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="footer-note">
+      Reference layouts: Android wallet screen and rental item detail screen from the current app codebase.
+    </div>
+  </div>
+</body>
+</html>

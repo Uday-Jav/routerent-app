@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <EditText
+            android:id="@+id/etAdTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Ad title"
+            android:inputType="textCapSentences" />
+
+        <EditText
+            android:id="@+id/etAdSubtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:hint="Ad subtitle"
+            android:inputType="textCapSentences" />
+
+        <EditText
+            android:id="@+id/etAdCta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:hint="CTA text (e.g. Explore)"
+            android:inputType="textCapWords" />
+
+        <EditText
+            android:id="@+id/etAdUrl"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:hint="Target URL"
+            android:inputType="textUri" />
+
+        <EditText
+            android:id="@+id/etAdPriority"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:hint="Priority (0-100)"
+            android:inputType="number" />
+
+        <EditText
+            android:id="@+id/etAdBgColor"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:hint="Background color hex (#156D8A)"
+            android:inputType="text" />
+
+    </LinearLayout>
+
+</ScrollView>

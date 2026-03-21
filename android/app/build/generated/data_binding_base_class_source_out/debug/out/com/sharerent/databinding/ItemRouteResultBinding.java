@@ -4,6 +4,7 @@ package com.sharerent.databinding;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
@@ -19,6 +20,9 @@ import java.lang.String;
 public final class ItemRouteResultBinding implements ViewBinding {
   @NonNull
   private final CardView rootView;
+
+  @NonNull
+  public final ImageButton btnCallDriver;
 
   @NonNull
   public final ImageView ivTravelerPhoto;
@@ -44,11 +48,12 @@ public final class ItemRouteResultBinding implements ViewBinding {
   @NonNull
   public final TextView tvTrustScore;
 
-  private ItemRouteResultBinding(@NonNull CardView rootView, @NonNull ImageView ivTravelerPhoto,
-      @NonNull TextView tvCollege, @NonNull TextView tvFrom, @NonNull TextView tvItemsCount,
-      @NonNull TextView tvReward, @NonNull TextView tvTo, @NonNull TextView tvTravelerName,
-      @NonNull TextView tvTrustScore) {
+  private ItemRouteResultBinding(@NonNull CardView rootView, @NonNull ImageButton btnCallDriver,
+      @NonNull ImageView ivTravelerPhoto, @NonNull TextView tvCollege, @NonNull TextView tvFrom,
+      @NonNull TextView tvItemsCount, @NonNull TextView tvReward, @NonNull TextView tvTo,
+      @NonNull TextView tvTravelerName, @NonNull TextView tvTrustScore) {
     this.rootView = rootView;
+    this.btnCallDriver = btnCallDriver;
     this.ivTravelerPhoto = ivTravelerPhoto;
     this.tvCollege = tvCollege;
     this.tvFrom = tvFrom;
@@ -86,6 +91,12 @@ public final class ItemRouteResultBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
+      id = R.id.btnCallDriver;
+      ImageButton btnCallDriver = ViewBindings.findChildViewById(rootView, id);
+      if (btnCallDriver == null) {
+        break missingId;
+      }
+
       id = R.id.ivTravelerPhoto;
       ImageView ivTravelerPhoto = ViewBindings.findChildViewById(rootView, id);
       if (ivTravelerPhoto == null) {
@@ -134,8 +145,8 @@ public final class ItemRouteResultBinding implements ViewBinding {
         break missingId;
       }
 
-      return new ItemRouteResultBinding((CardView) rootView, ivTravelerPhoto, tvCollege, tvFrom,
-          tvItemsCount, tvReward, tvTo, tvTravelerName, tvTrustScore);
+      return new ItemRouteResultBinding((CardView) rootView, btnCallDriver, ivTravelerPhoto,
+          tvCollege, tvFrom, tvItemsCount, tvReward, tvTo, tvTravelerName, tvTrustScore);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

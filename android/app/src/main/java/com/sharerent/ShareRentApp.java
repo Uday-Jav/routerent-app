@@ -2,10 +2,11 @@ package com.sharerent;
 
 import android.app.Application;
 import android.util.Log;
+import com.google.android.libraries.places.api.Places;
+import com.sharerent.util.NetworkMonitor;
 import com.sharerent.util.SecurityUtil;
 import com.sharerent.util.SessionManager;
 import com.sharerent.util.ThemeManager;
-import org.osmdroid.config.Configuration;
 
 /**
  * Application class – initialised once at app startup.
@@ -29,10 +30,14 @@ public class ShareRentApp extends Application {
         ThemeManager.init(this);
 
         // ── Initialise singletons ──────────────────────────────────
+        com.sharerent.util.AnalyticsHelper.init(this);
         sessionManager = new SessionManager(this);
+        NetworkMonitor.getInstance(this);
 
-        // ── Initialise OSMDroid Map Configuration ───────────────────────────
-        Configuration.getInstance().setUserAgentValue(getPackageName());
+        // ── Initialise Google Places SDK ───────────────────────────
+        if (!Places.isInitialized()) {
+            Places.initialize(getApplicationContext(), BuildConfig.GOOGLE_MAPS_KEY);
+        }
     }
 
     /**

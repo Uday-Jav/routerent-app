@@ -1,0 +1,5 @@
+com.sharerent.test.app-jetified-core-1.6.1-0 C:\Users\udaym\.gradle\caches\transforms-4\60ebbe23f6a1236c210bbc5f10a983ff\transformed\jetified-core-1.6.1\res
+com.sharerent.test.app-androidTest-1 C:\Users\udaym\Desktop\rental.app\android\app\build\generated\res\resValues\androidTest\debug
+com.sharerent.test.app-mergeDebugAndroidTestResources-2 C:\Users\udaym\Desktop\rental.app\android\app\build\intermediates\incremental\debugAndroidTest\mergeDebugAndroidTestResources\merged.dir
+com.sharerent.test.app-mergeDebugAndroidTestResources-3 C:\Users\udaym\Desktop\rental.app\android\app\build\intermediates\incremental\debugAndroidTest\mergeDebugAndroidTestResources\stripped.dir
+com.sharerent.test.app-merged_res-4 C:\Users\udaym\Desktop\rental.app\android\app\build\intermediates\merged_res\debugAndroidTest

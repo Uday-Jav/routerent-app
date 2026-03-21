@@ -12,12 +12,13 @@ import com.google.gson.reflect.TypeToken;
 import com.sharerent.data.model.Item;
 import com.sharerent.data.remote.ApiClient;
 import com.sharerent.data.remote.ShareRentApi;
+import com.sharerent.util.NetworkErrorUtil;
+import com.sharerent.util.NetworkMonitor;
 
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -31,7 +32,13 @@ public class HomeViewModel extends ViewModel {
     private final MutableLiveData<Boolean> loading = new MutableLiveData<>(false);
 
     public void loadNearbyItems(Context ctx) {
+        error.setValue(null);
         loading.setValue(true);
+        if (!NetworkMonitor.getInstance(ctx).isCurrentlyConnected()) {
+            loading.setValue(false);
+            showEmpty("You're offline. Reconnect and retry to load trending listings.");
+            return;
+        }
 
         // Try real API first — use getItemsPaged for Spring Page response support
         ShareRentApi api = ApiClient.createService(ShareRentApi.class);
@@ -58,10 +65,10 @@ public class HomeViewModel extends ViewModel {
                             showEmpty(null);
                         }
                     } catch (Exception e) {
-                        showEmpty(null);
+                        showEmpty("Data parsing error");
                     }
                 } else {
-                    showEmpty(null);
+                    showEmpty(ApiClient.getErrorMessage(response));
                 }
             }
 
@@ -69,7 +76,7 @@ public class HomeViewModel extends ViewModel {
             public void onFailure(Call<Map<String, Object>> call, Throwable t) {
                 Log.w(TAG, "API call failed: " + t.getMessage());
                 loading.setValue(false);
-                showEmpty("Could not load items");
+                showEmpty(NetworkErrorUtil.toUserMessage(t));
             }
         });
     }

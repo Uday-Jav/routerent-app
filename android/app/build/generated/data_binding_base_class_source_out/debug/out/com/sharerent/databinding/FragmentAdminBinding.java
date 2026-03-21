@@ -5,10 +5,10 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ProgressBar;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.widget.NestedScrollView;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewbinding.ViewBinding;
 import androidx.viewbinding.ViewBindings;
@@ -20,7 +20,10 @@ import java.lang.String;
 
 public final class FragmentAdminBinding implements ViewBinding {
   @NonNull
-  private final ScrollView rootView;
+  private final NestedScrollView rootView;
+
+  @NonNull
+  public final MaterialButton btnCreateAd;
 
   @NonNull
   public final MaterialButton btnRefreshDashboard;
@@ -29,10 +32,19 @@ public final class FragmentAdminBinding implements ViewBinding {
   public final ProgressBar progressKyc;
 
   @NonNull
+  public final RecyclerView rvAds;
+
+  @NonNull
   public final RecyclerView rvFraudFlags;
 
   @NonNull
   public final RecyclerView rvPendingKyc;
+
+  @NonNull
+  public final TextView tvActiveAds;
+
+  @NonNull
+  public final TextView tvNoAds;
 
   @NonNull
   public final TextView tvNoFlags;
@@ -46,16 +58,21 @@ public final class FragmentAdminBinding implements ViewBinding {
   @NonNull
   public final TextView tvTotalUsers;
 
-  private FragmentAdminBinding(@NonNull ScrollView rootView,
-      @NonNull MaterialButton btnRefreshDashboard, @NonNull ProgressBar progressKyc,
+  private FragmentAdminBinding(@NonNull NestedScrollView rootView,
+      @NonNull MaterialButton btnCreateAd, @NonNull MaterialButton btnRefreshDashboard,
+      @NonNull ProgressBar progressKyc, @NonNull RecyclerView rvAds,
       @NonNull RecyclerView rvFraudFlags, @NonNull RecyclerView rvPendingKyc,
-      @NonNull TextView tvNoFlags, @NonNull TextView tvNoKyc, @NonNull TextView tvTotalItems,
-      @NonNull TextView tvTotalUsers) {
+      @NonNull TextView tvActiveAds, @NonNull TextView tvNoAds, @NonNull TextView tvNoFlags,
+      @NonNull TextView tvNoKyc, @NonNull TextView tvTotalItems, @NonNull TextView tvTotalUsers) {
     this.rootView = rootView;
+    this.btnCreateAd = btnCreateAd;
     this.btnRefreshDashboard = btnRefreshDashboard;
     this.progressKyc = progressKyc;
+    this.rvAds = rvAds;
     this.rvFraudFlags = rvFraudFlags;
     this.rvPendingKyc = rvPendingKyc;
+    this.tvActiveAds = tvActiveAds;
+    this.tvNoAds = tvNoAds;
     this.tvNoFlags = tvNoFlags;
     this.tvNoKyc = tvNoKyc;
     this.tvTotalItems = tvTotalItems;
@@ -64,7 +81,7 @@ public final class FragmentAdminBinding implements ViewBinding {
 
   @Override
   @NonNull
-  public ScrollView getRoot() {
+  public NestedScrollView getRoot() {
     return rootView;
   }
 
@@ -89,6 +106,12 @@ public final class FragmentAdminBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
+      id = R.id.btnCreateAd;
+      MaterialButton btnCreateAd = ViewBindings.findChildViewById(rootView, id);
+      if (btnCreateAd == null) {
+        break missingId;
+      }
+
       id = R.id.btnRefreshDashboard;
       MaterialButton btnRefreshDashboard = ViewBindings.findChildViewById(rootView, id);
       if (btnRefreshDashboard == null) {
@@ -101,6 +124,12 @@ public final class FragmentAdminBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.rvAds;
+      RecyclerView rvAds = ViewBindings.findChildViewById(rootView, id);
+      if (rvAds == null) {
+        break missingId;
+      }
+
       id = R.id.rvFraudFlags;
       RecyclerView rvFraudFlags = ViewBindings.findChildViewById(rootView, id);
       if (rvFraudFlags == null) {
@@ -110,6 +139,18 @@ public final class FragmentAdminBinding implements ViewBinding {
       id = R.id.rvPendingKyc;
       RecyclerView rvPendingKyc = ViewBindings.findChildViewById(rootView, id);
       if (rvPendingKyc == null) {
+        break missingId;
+      }
+
+      id = R.id.tvActiveAds;
+      TextView tvActiveAds = ViewBindings.findChildViewById(rootView, id);
+      if (tvActiveAds == null) {
+        break missingId;
+      }
+
+      id = R.id.tvNoAds;
+      TextView tvNoAds = ViewBindings.findChildViewById(rootView, id);
+      if (tvNoAds == null) {
         break missingId;
       }
 
@@ -137,8 +178,9 @@ public final class FragmentAdminBinding implements ViewBinding {
         break missingId;
       }
 
-      return new FragmentAdminBinding((ScrollView) rootView, btnRefreshDashboard, progressKyc,
-          rvFraudFlags, rvPendingKyc, tvNoFlags, tvNoKyc, tvTotalItems, tvTotalUsers);
+      return new FragmentAdminBinding((NestedScrollView) rootView, btnCreateAd, btnRefreshDashboard,
+          progressKyc, rvAds, rvFraudFlags, rvPendingKyc, tvActiveAds, tvNoAds, tvNoFlags, tvNoKyc,
+          tvTotalItems, tvTotalUsers);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

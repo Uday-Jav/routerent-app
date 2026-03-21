@@ -24,4 +24,7 @@ public class Notification {
 
     @SerializedName("createdAt")
     public String createdAt;
+
+    @SerializedName("imageUrl")
+    public String imageUrl;
 }

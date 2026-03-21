@@ -13,6 +13,7 @@ import androidx.cardview.widget.CardView;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
 import androidx.viewbinding.ViewBinding;
 import androidx.viewbinding.ViewBindings;
+import androidx.viewpager2.widget.ViewPager2;
 import com.google.android.material.button.MaterialButton;
 import com.sharerent.R;
 import java.lang.NullPointerException;
@@ -27,10 +28,13 @@ public final class FragmentItemDetailBinding implements ViewBinding {
   public final CardView btnBack;
 
   @NonNull
-  public final MaterialButton btnRequestRental;
+  public final MaterialButton btnCallOwner;
 
   @NonNull
-  public final ImageView ivItemImage;
+  public final MaterialButton btnChatOwner;
+
+  @NonNull
+  public final MaterialButton btnRequestRental;
 
   @NonNull
   public final ImageView ivOwnerPhoto;
@@ -48,6 +52,9 @@ public final class FragmentItemDetailBinding implements ViewBinding {
   public final TextView tvDeposit;
 
   @NonNull
+  public final TextView tvImageCounter;
+
+  @NonNull
   public final TextView tvItemDescription;
 
   @NonNull
@@ -62,27 +69,39 @@ public final class FragmentItemDetailBinding implements ViewBinding {
   @NonNull
   public final TextView tvRating;
 
+  @NonNull
+  public final TextView tvStudentUid;
+
+  @NonNull
+  public final ViewPager2 vpItemImages;
+
   private FragmentItemDetailBinding(@NonNull CoordinatorLayout rootView, @NonNull CardView btnBack,
-      @NonNull MaterialButton btnRequestRental, @NonNull ImageView ivItemImage,
-      @NonNull ImageView ivOwnerPhoto, @NonNull LinearLayout optionSelfPickup,
-      @NonNull LinearLayout optionStudentCarrier, @NonNull TextView tvCollegeName,
-      @NonNull TextView tvDeposit, @NonNull TextView tvItemDescription,
+      @NonNull MaterialButton btnCallOwner, @NonNull MaterialButton btnChatOwner,
+      @NonNull MaterialButton btnRequestRental, @NonNull ImageView ivOwnerPhoto,
+      @NonNull LinearLayout optionSelfPickup, @NonNull LinearLayout optionStudentCarrier,
+      @NonNull TextView tvCollegeName, @NonNull TextView tvDeposit,
+      @NonNull TextView tvImageCounter, @NonNull TextView tvItemDescription,
       @NonNull TextView tvItemTitle, @NonNull TextView tvOwnerName, @NonNull TextView tvPrice,
-      @NonNull TextView tvRating) {
+      @NonNull TextView tvRating, @NonNull TextView tvStudentUid,
+      @NonNull ViewPager2 vpItemImages) {
     this.rootView = rootView;
     this.btnBack = btnBack;
+    this.btnCallOwner = btnCallOwner;
+    this.btnChatOwner = btnChatOwner;
     this.btnRequestRental = btnRequestRental;
-    this.ivItemImage = ivItemImage;
     this.ivOwnerPhoto = ivOwnerPhoto;
     this.optionSelfPickup = optionSelfPickup;
     this.optionStudentCarrier = optionStudentCarrier;
     this.tvCollegeName = tvCollegeName;
     this.tvDeposit = tvDeposit;
+    this.tvImageCounter = tvImageCounter;
     this.tvItemDescription = tvItemDescription;
     this.tvItemTitle = tvItemTitle;
     this.tvOwnerName = tvOwnerName;
     this.tvPrice = tvPrice;
     this.tvRating = tvRating;
+    this.tvStudentUid = tvStudentUid;
+    this.vpItemImages = vpItemImages;
   }
 
   @Override
@@ -118,15 +137,21 @@ public final class FragmentItemDetailBinding implements ViewBinding {
         break missingId;
       }
 
-      id = R.id.btnRequestRental;
-      MaterialButton btnRequestRental = ViewBindings.findChildViewById(rootView, id);
-      if (btnRequestRental == null) {
+      id = R.id.btnCallOwner;
+      MaterialButton btnCallOwner = ViewBindings.findChildViewById(rootView, id);
+      if (btnCallOwner == null) {
         break missingId;
       }
 
-      id = R.id.ivItemImage;
-      ImageView ivItemImage = ViewBindings.findChildViewById(rootView, id);
-      if (ivItemImage == null) {
+      id = R.id.btnChatOwner;
+      MaterialButton btnChatOwner = ViewBindings.findChildViewById(rootView, id);
+      if (btnChatOwner == null) {
+        break missingId;
+      }
+
+      id = R.id.btnRequestRental;
+      MaterialButton btnRequestRental = ViewBindings.findChildViewById(rootView, id);
+      if (btnRequestRental == null) {
         break missingId;
       }
 
@@ -160,6 +185,12 @@ public final class FragmentItemDetailBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.tvImageCounter;
+      TextView tvImageCounter = ViewBindings.findChildViewById(rootView, id);
+      if (tvImageCounter == null) {
+        break missingId;
+      }
+
       id = R.id.tvItemDescription;
       TextView tvItemDescription = ViewBindings.findChildViewById(rootView, id);
       if (tvItemDescription == null) {
@@ -190,9 +221,22 @@ public final class FragmentItemDetailBinding implements ViewBinding {
         break missingId;
       }
 
-      return new FragmentItemDetailBinding((CoordinatorLayout) rootView, btnBack, btnRequestRental,
-          ivItemImage, ivOwnerPhoto, optionSelfPickup, optionStudentCarrier, tvCollegeName,
-          tvDeposit, tvItemDescription, tvItemTitle, tvOwnerName, tvPrice, tvRating);
+      id = R.id.tvStudentUid;
+      TextView tvStudentUid = ViewBindings.findChildViewById(rootView, id);
+      if (tvStudentUid == null) {
+        break missingId;
+      }
+
+      id = R.id.vpItemImages;
+      ViewPager2 vpItemImages = ViewBindings.findChildViewById(rootView, id);
+      if (vpItemImages == null) {
+        break missingId;
+      }
+
+      return new FragmentItemDetailBinding((CoordinatorLayout) rootView, btnBack, btnCallOwner,
+          btnChatOwner, btnRequestRental, ivOwnerPhoto, optionSelfPickup, optionStudentCarrier,
+          tvCollegeName, tvDeposit, tvImageCounter, tvItemDescription, tvItemTitle, tvOwnerName,
+          tvPrice, tvRating, tvStudentUid, vpItemImages);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

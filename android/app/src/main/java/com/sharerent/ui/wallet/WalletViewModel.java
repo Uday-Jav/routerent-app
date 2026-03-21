@@ -10,6 +10,7 @@ import com.sharerent.data.remote.ApiClient;
 import com.sharerent.data.remote.ShareRentApi;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -53,8 +54,8 @@ public class WalletViewModel extends ViewModel {
                 if (response.isSuccessful() && response.body() != null) {
                     try {
                         Map<String, Object> body = response.body();
-                        Object bal = body.get("balance");
-                        Object locked = body.get("depositLocked");
+                        Object bal = body.get("available") != null ? body.get("available") : body.get("balance");
+                        Object locked = body.get("locked") != null ? body.get("locked") : body.get("depositLocked");
                         if (bal != null) {
                             balance.postValue(((Number) bal).doubleValue());
                         }
@@ -82,22 +83,33 @@ public class WalletViewModel extends ViewModel {
      */
     public void loadTransactions() {
         loading.setValue(true);
-        api.getWalletHistory().enqueue(new Callback<List<Map<String, Object>>>() {
+        api.getWalletHistory().enqueue(new Callback<Map<String, Object>>() {
             @Override
-            public void onResponse(Call<List<Map<String, Object>>> call,
-                    Response<List<Map<String, Object>>> response) {
+            public void onResponse(Call<Map<String, Object>> call,
+                    Response<Map<String, Object>> response) {
                 loading.postValue(false);
                 if (response.isSuccessful() && response.body() != null) {
                     allTransactions.clear();
-                    for (Map<String, Object> item : response.body()) {
+                    Object contentObj = response.body().get("content");
+                    List<Map<String, Object>> rows = contentObj instanceof List
+                            ? (List<Map<String, Object>>) contentObj
+                            : Collections.emptyList();
+
+                    for (Map<String, Object> item : rows) {
                         String desc = String.valueOf(item.getOrDefault("description", "Transaction"));
-                        String time = String.valueOf(item.getOrDefault("timestamp", ""));
+                        String time = String.valueOf(item.getOrDefault("createdAt",
+                                item.getOrDefault("timestamp", "")));
                         double amount = 0;
                         Object amtObj = item.get("amount");
                         if (amtObj != null) {
                             amount = ((Number) amtObj).doubleValue();
                         }
-                        String type = String.valueOf(item.getOrDefault("type", "add"));
+                        String type = String.valueOf(item.getOrDefault("type", "ADD_MONEY"));
+                        if (isDebitType(type)) {
+                            amount = -Math.abs(amount);
+                        } else {
+                            amount = Math.abs(amount);
+                        }
                         allTransactions.add(new TransactionAdapter.Transaction(desc, time, amount, type));
                     }
                     filterTransactions(currentFilter);
@@ -110,7 +122,7 @@ public class WalletViewModel extends ViewModel {
             }
 
             @Override
-            public void onFailure(Call<List<Map<String, Object>>> call, Throwable t) {
+            public void onFailure(Call<Map<String, Object>> call, Throwable t) {
                 loading.postValue(false);
                 allTransactions.clear();
                 transactions.postValue(new ArrayList<>());
@@ -136,7 +148,9 @@ public class WalletViewModel extends ViewModel {
 
     public void addMoney(double amount) {
         loading.setValue(true);
-        api.addMoney(Map.of("amount", amount)).enqueue(new Callback<Map<String, Object>>() {
+        java.util.Map<String, Object> body = new java.util.HashMap<>();
+        body.put("amount", amount);
+        api.addMoney(body).enqueue(new Callback<Map<String, Object>>() {
             @Override
             public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
                 loading.postValue(false);
@@ -191,5 +205,20 @@ public class WalletViewModel extends ViewModel {
         // Reload from server after payment
         loadBalance();
         loadTransactions();
+    }
+
+    private boolean isDebitType(String type) {
+        if (type == null) {
+            return false;
+        }
+        switch (type) {
+            case "WITHDRAWAL":
+            case "DEPOSIT_LOCK":
+            case "RENTAL_PAYMENT":
+            case "DISPUTE_FREEZE":
+                return true;
+            default:
+                return false;
+        }
     }
 }
