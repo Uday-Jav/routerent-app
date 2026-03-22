@@ -100,7 +100,6 @@ dependencies {
     implementation 'com.google.android.libraries.places:places:3.3.0'
     // Google Sign-In
     implementation 'com.google.android.gms:play-services-auth:21.2.0'
-    implementation 'com.google.android.gms:play-services-auth-api-phone:18.1.0'
 
     // Firebase (FCM & Auth)
     implementation platform('com.google.firebase:firebase-bom:33.5.1')

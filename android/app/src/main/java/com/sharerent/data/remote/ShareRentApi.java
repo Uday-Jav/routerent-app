@@ -1,48 +1,49 @@
 package com.sharerent.data.remote;
 
-import com.sharerent.data.model.AuthResponse;
 import com.sharerent.data.model.AdTemplate;
+import com.sharerent.data.model.AuthResponse;
 import com.sharerent.data.model.Booking;
+import com.sharerent.data.model.ChatMessageResponse;
+import com.sharerent.data.model.ChatReceiptResponse;
+import com.sharerent.data.model.ChatRoomResponse;
+import com.sharerent.data.model.ChatSendRequest;
+import com.sharerent.data.model.CreateBookingRequest;
 import com.sharerent.data.model.Item;
-import com.sharerent.data.model.ChatMessage;
-import com.sharerent.data.model.OtpSendResponse;
-import com.sharerent.data.model.SendOtpRequest;
+import com.sharerent.data.model.PaymentOrderResponse;
 import com.sharerent.data.model.Trip;
 import com.sharerent.data.model.User;
-import com.sharerent.data.model.VerifyOtpRequest;
 import com.sharerent.ui.home.MarketplaceItem;
-
 import okhttp3.MultipartBody;
-import java.util.List;
-import java.util.Map;
-
 import retrofit2.Call;
 import retrofit2.http.Body;
 import retrofit2.http.DELETE;
 import retrofit2.http.GET;
 import retrofit2.http.Header;
+import retrofit2.http.Multipart;
 import retrofit2.http.POST;
 import retrofit2.http.PUT;
+import retrofit2.http.Part;
 import retrofit2.http.Path;
 import retrofit2.http.Query;
-import retrofit2.http.Multipart;
-import retrofit2.http.Part;
+
+import java.util.List;
+import java.util.Map;
 
 /**
- * Retrofit API interface — mirrors all backend REST endpoints.
+ * Retrofit API interface - mirrors all backend REST endpoints.
  */
 public interface ShareRentApi {
 
-    // ── Auth ──────────────────────────────────────────────────────────
+    @POST("api/v1/auth/login")
+    Call<AuthResponse> loginWithEmail(@Body Map<String, String> body);
 
-    @POST("api/v1/auth/otp/send")
-    Call<OtpSendResponse> sendOtp(@Body SendOtpRequest request);
-
-    @POST("api/v1/auth/otp/verify")
-    Call<AuthResponse> verifyOtp(@Body VerifyOtpRequest request);
+    @POST("api/v1/auth/firebase/phone")
+    Call<AuthResponse> firebasePhoneLogin(@Body Map<String, String> body);
 
     @POST("api/v1/auth/refresh")
-    Call<AuthResponse> refreshToken(@Header("X-Refresh-Token") String refreshToken);
+    Call<AuthResponse> refreshToken(
+            @Header("X-Refresh-Token") String refreshToken,
+            @Header("X-Device-Id") String deviceId);
 
     @POST("api/v1/auth/logout")
     Call<Map<String, String>> logout();
@@ -55,8 +56,6 @@ public interface ShareRentApi {
 
     @POST("api/v1/auth/forgot-password/verify")
     Call<Map<String, String>> verifyForgotPasswordOtp(@Body Map<String, String> body);
-
-    // ── Items (Marketplace) ───────────────────────────────────────────
 
     @GET("api/v1/marketplace/items")
     Call<List<MarketplaceItem>> getMarketplaceItems(@Query("category") String category);
@@ -106,10 +105,8 @@ public interface ShareRentApi {
     @GET("api/v1/reviews/users/{userId}")
     Call<List<Map<String, Object>>> getUserReviews(@Path("userId") String userId);
 
-    // ── Bookings ──────────────────────────────────────────────────────
-
     @POST("api/v1/bookings")
-    Call<Booking> createBooking(@Body Map<String, Object> request);
+    Call<Booking> createBooking(@Body CreateBookingRequest request);
 
     @POST("api/v1/bookings/{id}/approve")
     Call<Booking> approveBooking(@Path("id") String bookingId);
@@ -132,8 +129,6 @@ public interface ShareRentApi {
     @GET("api/v1/bookings/owner")
     Call<List<Booking>> getOwnerBookings();
 
-    // ── Trips (Route Share) ───────────────────────────────────────────
-
     @POST("api/v1/trips")
     Call<Trip> createTrip(@Body Map<String, Object> request);
 
@@ -151,7 +146,8 @@ public interface ShareRentApi {
     @DELETE("api/v1/trips/{id}")
     Call<Map<String, String>> cancelTrip(@Path("id") String tripId);
 
-    // ── Payment ───────────────────────────────────────────────────────
+    @POST("api/v1/payments/create-order")
+    Call<PaymentOrderResponse> createPaymentOrder(@Body Map<String, Object> body);
 
     @POST("api/v1/payments/verify")
     Call<Map<String, Object>> verifyPayment(@Body Map<String, String> paymentData);
@@ -162,18 +158,11 @@ public interface ShareRentApi {
     @GET("api/v1/wallet/transactions")
     Call<Map<String, Object>> getWalletHistory();
 
-    @POST("api/v1/wallet/add")
-    Call<Map<String, Object>> addMoney(@Body Map<String, Object> body);
-
-    // ── Tracking ──────────────────────────────────────────────────────
-
     @POST("api/v1/tracking/location")
     Call<Void> sendLocation(@Body Map<String, Object> locationData);
 
     @POST("api/v1/tracking/sos")
     Call<Void> triggerSos(@Body Map<String, Object> sosData);
-
-    // ── Verification ──────────────────────────────────────────────
 
     @POST("api/v1/verification/email/send")
     Call<Map<String, String>> sendVerificationEmail(@Body Map<String, String> request);
@@ -207,8 +196,6 @@ public interface ShareRentApi {
     @POST("api/v1/verification/password/change")
     Call<Map<String, Object>> changePassword(@Body Map<String, String> request);
 
-    // ── Notifications ─────────────────────────────────────────────────
-
     @GET("api/v1/notifications")
     Call<Map<String, Object>> getMyNotifications(@Query("page") int page, @Query("size") int size);
 
@@ -217,8 +204,6 @@ public interface ShareRentApi {
 
     @DELETE("api/v1/notifications/{id}")
     Call<Map<String, String>> deleteNotification(@Path("id") String notificationId);
-
-    // ── Profile ───────────────────────────────────────────────────────
 
     @GET("api/v1/users/me")
     Call<Map<String, Object>> getMyProfile();
@@ -238,8 +223,6 @@ public interface ShareRentApi {
 
     @DELETE("api/v1/users/me/device-token")
     Call<Map<String, String>> clearDeviceToken();
-
-    // ── Admin ─────────────────────────────────────────────────────────
 
     @GET("api/v1/admin/dashboard")
     Call<Map<String, Object>> getAdminDashboard();
@@ -283,18 +266,22 @@ public interface ShareRentApi {
     @DELETE("api/v1/admin/ads/{id}")
     Call<Map<String, String>> deleteAdminAd(@Path("id") String adId);
 
-    // ── Ads ───────────────────────────────────────────────────────────
-
     @GET("api/v1/ads/active")
     Call<List<AdTemplate>> getActiveAds();
 
-    // ── Chat ──────────────────────────────────────────────────────────
+    @GET("api/v1/chats/by-booking/{bookingId}")
+    Call<ChatRoomResponse> getChatByBooking(
+            @Path("bookingId") String bookingId,
+            @Query("bookingType") String bookingType);
 
-    @POST("chat/send")
-    Call<ChatMessage> sendChatMessage(@Body Map<String, Object> request);
+    @GET("api/v1/chats/{chatId}")
+    Call<ChatRoomResponse> getChat(@Path("chatId") String chatId);
 
-    @GET("chat/{otherUserId}")
-    Call<List<ChatMessage>> getChatConversation(
-            @Path("otherUserId") String otherUserId,
-            @Query("bookingId") String bookingId);
+    @POST("api/v1/chats/{chatId}/messages")
+    Call<ChatMessageResponse> sendChatMessage(
+            @Path("chatId") String chatId,
+            @Body ChatSendRequest request);
+
+    @POST("api/v1/chats/{chatId}/read")
+    Call<ChatReceiptResponse> markChatRead(@Path("chatId") String chatId);
 }

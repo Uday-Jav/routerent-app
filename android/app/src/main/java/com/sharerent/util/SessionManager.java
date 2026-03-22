@@ -1,11 +1,14 @@
 package com.sharerent.util;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 
 import androidx.security.crypto.EncryptedSharedPreferences;
 import androidx.security.crypto.MasterKey;
 
-import android.content.SharedPreferences;
+import com.sharerent.data.model.AuthResponse;
+
+import java.util.UUID;
 
 /**
  * SessionManager – stores and retrieves JWT tokens and user session data
@@ -17,6 +20,7 @@ public class SessionManager {
     private static final String PREF_FILE = "sharerent_session";
     private static final String KEY_ACCESS = "access_token";
     private static final String KEY_REFRESH = "refresh_token";
+    private static final String KEY_DEVICE_ID = "device_id";
     private static final String KEY_USER_ID = "user_id";
     private static final String KEY_PHONE = "user_phone";
     private static final String KEY_EMAIL = "user_email";
@@ -90,12 +94,68 @@ public class SessionManager {
         editor.apply();
     }
 
+    public void saveAuthSession(AuthResponse auth, String fallbackPhone) {
+        if (auth == null) {
+            return;
+        }
+
+        SharedPreferences.Editor editor = prefs.edit();
+        if (auth.accessToken != null && !auth.accessToken.isBlank()) {
+            editor.putString(KEY_ACCESS, auth.accessToken);
+        }
+        if (auth.refreshToken != null && !auth.refreshToken.isBlank()) {
+            editor.putString(KEY_REFRESH, auth.refreshToken);
+        }
+
+        if (auth.user != null) {
+            if (auth.user.id != null) {
+                editor.putString(KEY_USER_ID, auth.user.id);
+            }
+            if (auth.user.phone != null) {
+                editor.putString(KEY_PHONE, auth.user.phone);
+            }
+            if (auth.user.email != null) {
+                editor.putString(KEY_EMAIL, auth.user.email);
+            }
+            if (auth.user.fullName != null) {
+                editor.putString(KEY_NAME, auth.user.fullName);
+            }
+            if (auth.user.profilePhotoUrl != null) {
+                editor.putString(KEY_PHOTO, auth.user.profilePhotoUrl);
+            }
+            if (auth.user.kycStatus != null) {
+                editor.putString(KEY_KYC, auth.user.kycStatus);
+            }
+            if (auth.user.role != null) {
+                editor.putString(KEY_ROLE, auth.user.role);
+            }
+            editor.putBoolean(KEY_PHONE_VERIFIED, auth.user.phoneVerified);
+            editor.putBoolean(KEY_EMAIL_VERIFIED, auth.user.emailVerified);
+        } else if (fallbackPhone != null) {
+            editor.putString(KEY_PHONE, fallbackPhone);
+        }
+
+        editor.putLong(KEY_LAST_ACTIVE, System.currentTimeMillis());
+        editor.apply();
+    }
+
     public String getAccessToken() {
         return prefs.getString(KEY_ACCESS, null);
     }
 
     public String getRefreshToken() {
         return prefs.getString(KEY_REFRESH, null);
+    }
+
+    public String getOrCreateDeviceId() {
+        String existing = prefs.getString(KEY_DEVICE_ID, null);
+        if (existing != null && !existing.isBlank()) {
+            return existing;
+        }
+
+        String generated = "android-" + UUID.randomUUID();
+        prefs.edit().putString(KEY_DEVICE_ID, generated).apply();
+        return generated;
     }
 
     // ── User info ──────────────────────────────────────────────────
@@ -192,7 +252,12 @@ public class SessionManager {
 
     /** Clears all session data on logout. */
     public void clearSession() {
-        prefs.edit().clear().apply();
+        String deviceId = prefs.getString(KEY_DEVICE_ID, null);
+        SharedPreferences.Editor editor = prefs.edit().clear();
+        if (deviceId != null && !deviceId.isBlank()) {
+            editor.putString(KEY_DEVICE_ID, deviceId);
+        }
+        editor.apply();
     }
 
     public boolean isAdmin() {

@@ -5,8 +5,10 @@ import android.util.Log;
 
 import com.sharerent.BuildConfig;
 import com.sharerent.ShareRentApp;
+import com.sharerent.data.model.AuthResponse;
 import com.sharerent.util.NetworkErrorUtil;
 import com.sharerent.util.NetworkMonitor;
+import com.sharerent.util.SessionManager;
 
 import java.io.IOException;
 import java.net.ConnectException;
@@ -16,12 +18,14 @@ import java.net.UnknownHostException;
 import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
 
+import okhttp3.Authenticator;
 import okhttp3.CertificatePinner;
 import okhttp3.ConnectionSpec;
 import okhttp3.Interceptor;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
+import okhttp3.Route;
 import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
@@ -31,6 +35,7 @@ import retrofit2.converter.gson.GsonConverterFactory;
  * - TLS-only backend transport
  * - Certificate pinning for the production backend
  * - JWT auth interceptor
+ * - Refresh-token retry on 401 responses
  * - Debug logging with sensitive headers redacted
  */
 public class ApiClient {
@@ -39,8 +44,14 @@ public class ApiClient {
     private static final String PROD_API_HOST = "rental-backend-fxa1.onrender.com";
     private static final String PROD_PIN_LEAF = "sha256/IX2/a47sFHkF9jewioc5OzEDzS0dNQjNMCX8PCQ26Pg=";
     private static final String PROD_PIN_INTERMEDIATE = "sha256/kIdp6NNEd8wsugYyyIYFsi1ylMCED3hZbSR8ZFsa/A4=";
+    private static final String HEADER_AUTHORIZATION = "Authorization";
+    private static final String HEADER_DEVICE_ID = "X-Device-Id";
+    private static final String HEADER_REFRESH_TOKEN = "X-Refresh-Token";
+    private static final String REFRESH_PATH = "/api/v1/auth/refresh";
+    private static final Object REFRESH_LOCK = new Object();
 
     private static Retrofit retrofit;
+    private static Retrofit refreshRetrofit;
 
     private ApiClient() {
     }
@@ -63,52 +74,204 @@ public class ApiClient {
     }
 
     private static OkHttpClient buildOkHttpClient(String baseUrl) {
+        OkHttpClient.Builder builder = newBaseOkHttpClientBuilder(baseUrl)
+                .addInterceptor(sessionHeaderInterceptor())
+                .addInterceptor(analyticsInterceptor())
+                .addInterceptor(reliabilityInterceptor())
+                .authenticator(refreshAuthenticator(baseUrl));
+
+        maybeAddLogging(builder);
+        return builder.build();
+    }
+
+    private static OkHttpClient buildRefreshOkHttpClient(String baseUrl) {
+        OkHttpClient.Builder builder = newBaseOkHttpClientBuilder(baseUrl);
+        maybeAddLogging(builder);
+        return builder.build();
+    }
+
+    private static OkHttpClient.Builder newBaseOkHttpClientBuilder(String baseUrl) {
         String host = requirePinnedHost(baseUrl);
 
-        OkHttpClient.Builder builder = new OkHttpClient.Builder()
+        return new OkHttpClient.Builder()
                 .connectTimeout(BuildConfig.DEBUG ? 8 : 20, TimeUnit.SECONDS)
                 .readTimeout(BuildConfig.DEBUG ? 12 : 25, TimeUnit.SECONDS)
                 .writeTimeout(BuildConfig.DEBUG ? 12 : 25, TimeUnit.SECONDS)
                 .followRedirects(false)
                 .followSslRedirects(false)
-                .connectionSpecs(Arrays.asList(ConnectionSpec.RESTRICTED_TLS, ConnectionSpec.MODERN_TLS))
-                .certificatePinner(buildCertificatePinner(host))
-                .addInterceptor(authInterceptor())
-                .addInterceptor(sessionTimeoutInterceptor())
-                .addInterceptor(analyticsInterceptor())
-                .addInterceptor(reliabilityInterceptor());
-
-        if (BuildConfig.DEBUG) {
-            HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
-            logging.redactHeader("Authorization");
-            logging.redactHeader("X-Refresh-Token");
-            logging.setLevel(HttpLoggingInterceptor.Level.BASIC);
-            builder.addInterceptor(logging);
-        }
-
-        return builder.build();
+                .connectionSpecs(BuildConfig.DEBUG
+                        ? Arrays.asList(ConnectionSpec.RESTRICTED_TLS, ConnectionSpec.MODERN_TLS, ConnectionSpec.CLEARTEXT)
+                        : Arrays.asList(ConnectionSpec.RESTRICTED_TLS, ConnectionSpec.MODERN_TLS))
+                .certificatePinner(buildCertificatePinner(host));
     }
 
-    private static Interceptor authInterceptor() {
+    private static void maybeAddLogging(OkHttpClient.Builder builder) {
+        if (!BuildConfig.DEBUG) {
+            return;
+        }
+
+        HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
+        logging.redactHeader(HEADER_AUTHORIZATION);
+        logging.redactHeader(HEADER_REFRESH_TOKEN);
+        logging.redactHeader(HEADER_DEVICE_ID);
+        logging.setLevel(HttpLoggingInterceptor.Level.BASIC);
+        builder.addInterceptor(logging);
+    }
+
+    private static Interceptor sessionHeaderInterceptor() {
         return chain -> {
-            String token = ShareRentApp.getInstance()
-                    .getSessionManager().getAccessToken();
-            Request.Builder requestBuilder = chain.request().newBuilder();
-            if (token != null) {
-                requestBuilder.header("Authorization", "Bearer " + token);
+            SessionManager sessionManager = ShareRentApp.getInstance().getSessionManager();
+            Request original = chain.request();
+            Request.Builder requestBuilder = original.newBuilder()
+                    .header(HEADER_DEVICE_ID, sessionManager.getOrCreateDeviceId());
+
+            String accessToken = sessionManager.getAccessToken();
+            if (accessToken != null && !accessToken.isBlank()) {
+                requestBuilder.header(HEADER_AUTHORIZATION, "Bearer " + accessToken);
             }
+
+            String refreshToken = sessionManager.getRefreshToken();
+            if (refreshToken != null && !refreshToken.isBlank()) {
+                requestBuilder.header(HEADER_REFRESH_TOKEN, refreshToken);
+            }
+
             return chain.proceed(requestBuilder.build());
         };
     }
 
-    private static Interceptor sessionTimeoutInterceptor() {
-        return chain -> {
-            Response response = chain.proceed(chain.request());
-            if (response.code() == 401) {
-                ShareRentApp.getInstance().getSessionManager().clearSession();
+    private static Authenticator refreshAuthenticator(String baseUrl) {
+        return new Authenticator() {
+            @Override
+            public Request authenticate(Route route, Response response) {
+                Request originalRequest = response.request();
+                if (!isEligibleForRefresh(originalRequest, response)) {
+                    return null;
+                }
+
+                SessionManager sessionManager = ShareRentApp.getInstance().getSessionManager();
+                String refreshToken = sessionManager.getRefreshToken();
+                if (refreshToken == null || refreshToken.isBlank()) {
+                    return null;
+                }
+
+                String requestAccessToken = extractBearerToken(originalRequest.header(HEADER_AUTHORIZATION));
+                synchronized (REFRESH_LOCK) {
+                    String currentAccessToken = sessionManager.getAccessToken();
+                    if (currentAccessToken != null
+                            && !currentAccessToken.isBlank()
+                            && requestAccessToken != null
+                            && !requestAccessToken.equals(currentAccessToken)) {
+                        return rebuildAuthenticatedRequest(originalRequest, sessionManager, currentAccessToken);
+                    }
+
+                    AuthResponse refreshedSession = executeRefresh(baseUrl, sessionManager);
+                    if (refreshedSession == null || refreshedSession.accessToken == null || refreshedSession.accessToken.isBlank()) {
+                        return null;
+                    }
+
+                    return rebuildAuthenticatedRequest(originalRequest, sessionManager, refreshedSession.accessToken);
+                }
             }
-            return response;
         };
+    }
+
+    private static boolean isEligibleForRefresh(Request request, Response response) {
+        if (request == null || response == null) {
+            return false;
+        }
+        if (response.code() != 401) {
+            return false;
+        }
+        if (request.header(HEADER_AUTHORIZATION) == null) {
+            return false;
+        }
+        if (REFRESH_PATH.equals(request.url().encodedPath())) {
+            return false;
+        }
+        return responseCount(response) < 2;
+    }
+
+    private static int responseCount(Response response) {
+        int count = 1;
+        while ((response = response.priorResponse()) != null) {
+            count++;
+        }
+        return count;
+    }
+
+    private static Request rebuildAuthenticatedRequest(
+            Request originalRequest,
+            SessionManager sessionManager,
+            String accessToken) {
+        Request.Builder requestBuilder = originalRequest.newBuilder()
+                .header(HEADER_AUTHORIZATION, "Bearer " + accessToken)
+                .header(HEADER_DEVICE_ID, sessionManager.getOrCreateDeviceId());
+
+        String refreshToken = sessionManager.getRefreshToken();
+        if (refreshToken != null && !refreshToken.isBlank()) {
+            requestBuilder.header(HEADER_REFRESH_TOKEN, refreshToken);
+        }
+
+        return requestBuilder.build();
+    }
+
+    private static AuthResponse executeRefresh(String baseUrl, SessionManager sessionManager) {
+        String refreshToken = sessionManager.getRefreshToken();
+        if (refreshToken == null || refreshToken.isBlank()) {
+            return null;
+        }
+
+        String deviceId = sessionManager.getOrCreateDeviceId();
+        try {
+            retrofit2.Response<AuthResponse> response = getRefreshRetrofit(baseUrl)
+                    .create(ShareRentApi.class)
+                    .refreshToken(refreshToken, deviceId)
+                    .execute();
+
+            if (!response.isSuccessful() || response.body() == null) {
+                if (response.code() == 400 || response.code() == 401 || response.code() == 403) {
+                    sessionManager.clearSession();
+                }
+                Log.w(TAG, "Refresh token request failed with status " + response.code());
+                return null;
+            }
+
+            AuthResponse authResponse = response.body();
+            if (authResponse.accessToken == null || authResponse.accessToken.isBlank()
+                    || authResponse.refreshToken == null || authResponse.refreshToken.isBlank()) {
+                Log.w(TAG, "Refresh token request returned an incomplete auth payload.");
+                return null;
+            }
+
+            sessionManager.saveAuthSession(authResponse, sessionManager.getPhone());
+            return authResponse;
+        } catch (IOException e) {
+            Log.w(TAG, "Refresh token request failed", e);
+            return null;
+        }
+    }
+
+    private static Retrofit getRefreshRetrofit(String baseUrl) {
+        if (refreshRetrofit == null) {
+            synchronized (ApiClient.class) {
+                if (refreshRetrofit == null) {
+                    refreshRetrofit = new Retrofit.Builder()
+                            .baseUrl(baseUrl)
+                            .client(buildRefreshOkHttpClient(baseUrl))
+                            .addConverterFactory(GsonConverterFactory.create())
+                            .build();
+                }
+            }
+        }
+        return refreshRetrofit;
+    }
+
+    private static String extractBearerToken(String authorizationHeader) {
+        if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")) {
+            return null;
+        }
+        String token = authorizationHeader.substring(7).trim();
+        return token.isEmpty() ? null : token;
     }
 
     private static Interceptor analyticsInterceptor() {
