@@ -5,53 +5,41 @@ import android.content.Context;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
-import com.google.firebase.auth.FirebaseAuth;
 import com.sharerent.data.model.AuthResponse;
+import com.sharerent.data.model.OtpSendResponse;
+import com.sharerent.data.model.SendOtpRequest;
+import com.sharerent.data.model.VerifyOtpRequest;
 import com.sharerent.data.remote.ApiClient;
 import com.sharerent.data.remote.ShareRentApi;
 import com.sharerent.util.NetworkErrorUtil;
 import com.sharerent.util.SessionManager;
-
-import java.util.HashMap;
-import java.util.Map;
 
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
 /**
- * Repository for authentication — supports email/password and Firebase phone auth.
+ * Repository for OTP-based backend authentication.
  */
 public class AuthRepository {
 
     private final ShareRentApi api;
     private final SessionManager sessionManager;
-    private final FirebaseAuth firebaseAuth;
 
     public AuthRepository(Context context) {
         this.api = ApiClient.createService(ShareRentApi.class);
         this.sessionManager = new SessionManager(context);
-        this.firebaseAuth = FirebaseAuth.getInstance();
     }
 
-    /**
-     * Email + password login.
-     */
-    public LiveData<Result<AuthResponse>> loginWithEmail(String email, String password) {
-        MutableLiveData<Result<AuthResponse>> result = new MutableLiveData<>();
+    public LiveData<Result<OtpSendResponse>> sendOtp(String phone, String email) {
+        MutableLiveData<Result<OtpSendResponse>> result = new MutableLiveData<>();
         result.setValue(Result.loading());
 
-        Map<String, String> body = new HashMap<>();
-        body.put("email", email);
-        body.put("password", password);
-
-        api.loginWithEmail(body).enqueue(new Callback<AuthResponse>() {
+        api.sendOtp(new SendOtpRequest(phone, email)).enqueue(new Callback<OtpSendResponse>() {
             @Override
-            public void onResponse(Call<AuthResponse> call, Response<AuthResponse> response) {
+            public void onResponse(Call<OtpSendResponse> call, Response<OtpSendResponse> response) {
                 if (response.isSuccessful() && response.body() != null) {
-                    AuthResponse auth = response.body();
-                    persistSession(auth, email);
-                    result.postValue(Result.success(auth));
+                    result.postValue(Result.success(response.body()));
                     return;
                 }
 
@@ -61,7 +49,7 @@ public class AuthRepository {
             }
 
             @Override
-            public void onFailure(Call<AuthResponse> call, Throwable t) {
+            public void onFailure(Call<OtpSendResponse> call, Throwable t) {
                 result.postValue(Result.error(NetworkErrorUtil.toUserMessage(t)));
             }
         });
@@ -69,22 +57,17 @@ public class AuthRepository {
         return result;
     }
 
-    /**
-     * Firebase phone login (kept for future re-activation).
-     */
-    public LiveData<Result<AuthResponse>> loginWithFirebasePhone(String idToken, String phone) {
+    public LiveData<Result<AuthResponse>> verifyOtp(String phone, String email, String code) {
         MutableLiveData<Result<AuthResponse>> result = new MutableLiveData<>();
         result.setValue(Result.loading());
 
-        Map<String, String> body = new HashMap<>();
-        body.put("idToken", idToken);
-
-        api.firebasePhoneLogin(body).enqueue(new Callback<AuthResponse>() {
+        VerifyOtpRequest request = new VerifyOtpRequest(phone, email, code, null);
+        api.verifyOtp(request).enqueue(new Callback<AuthResponse>() {
             @Override
             public void onResponse(Call<AuthResponse> call, Response<AuthResponse> response) {
                 if (response.isSuccessful() && response.body() != null) {
                     AuthResponse auth = response.body();
-                    persistSession(auth, phone);
+                    persistSession(auth, phone != null ? phone : email);
                     result.postValue(Result.success(auth));
                     return;
                 }
@@ -104,15 +87,11 @@ public class AuthRepository {
     }
 
     public void logout() {
-        firebaseAuth.signOut();
         sessionManager.clearSession();
     }
 
-    private void persistSession(AuthResponse auth, String identifier) {
-        sessionManager.saveAuthSession(auth, identifier);
-        if (auth == null || auth.user == null) {
-            sessionManager.saveSession(null, identifier);
-        }
+    private void persistSession(AuthResponse auth, String fallbackIdentifier) {
+        sessionManager.saveAuthSession(auth, fallbackIdentifier);
     }
 
     public static class Result<T> {

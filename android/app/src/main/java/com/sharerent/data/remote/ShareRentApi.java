@@ -9,9 +9,12 @@ import com.sharerent.data.model.ChatRoomResponse;
 import com.sharerent.data.model.ChatSendRequest;
 import com.sharerent.data.model.CreateBookingRequest;
 import com.sharerent.data.model.Item;
+import com.sharerent.data.model.OtpSendResponse;
 import com.sharerent.data.model.PaymentOrderResponse;
+import com.sharerent.data.model.SendOtpRequest;
 import com.sharerent.data.model.Trip;
 import com.sharerent.data.model.User;
+import com.sharerent.data.model.VerifyOtpRequest;
 import com.sharerent.ui.home.MarketplaceItem;
 import okhttp3.MultipartBody;
 import retrofit2.Call;
@@ -33,6 +36,12 @@ import java.util.Map;
  * Retrofit API interface - mirrors all backend REST endpoints.
  */
 public interface ShareRentApi {
+
+    @POST("api/v1/auth/otp/send")
+    Call<OtpSendResponse> sendOtp(@Body SendOtpRequest body);
+
+    @POST("api/v1/auth/otp/verify")
+    Call<AuthResponse> verifyOtp(@Body VerifyOtpRequest body);
 
     @POST("api/v1/auth/login")
     Call<AuthResponse> loginWithEmail(@Body Map<String, String> body);
