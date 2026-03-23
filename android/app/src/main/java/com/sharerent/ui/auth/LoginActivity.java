@@ -412,6 +412,7 @@ public class LoginActivity extends AppCompatActivity {
             return;
         }
         binding.etOtp.setText(response.debugOtp);
+        Snackbar.make(binding.getRoot(), "Debug mode enabled (Auto-filled)", Snackbar.LENGTH_LONG).show();
     }
 
     private void startSmsUserConsent() {
