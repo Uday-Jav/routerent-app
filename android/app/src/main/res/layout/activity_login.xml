@@ -27,17 +27,19 @@
                 android:layout_height="wrap_content"
                 android:text="ShareRent"
                 android:textColor="@color/login_brand"
-                android:textSize="20sp"
-                android:textStyle="bold" />
+                android:textSize="22sp"
+                android:fontFamily="sans-serif-medium"
+                android:letterSpacing="-0.01" />
 
             <TextView
                 android:id="@+id/tvScreenTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
+                android:layout_marginTop="24dp"
                 android:text="@string/login_title"
                 android:textColor="@color/login_hero_title"
-                android:textSize="30sp"
+                android:textSize="36sp"
+                android:letterSpacing="-0.02"
                 android:textStyle="bold" />
 
             <TextView
@@ -81,10 +83,10 @@
                 android:id="@+id/cardAuth"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
+                android:layout_marginTop="24dp"
                 app:cardBackgroundColor="@color/surface_dark"
-                app:cardCornerRadius="24dp"
-                app:cardElevation="3dp"
+                app:cardCornerRadius="32dp"
+                app:cardElevation="8dp"
                 app:strokeColor="@color/auth_border_strong"
                 app:strokeWidth="1dp">
 
@@ -149,15 +151,15 @@
 
                         <com.google.android.material.textfield.TextInputLayout
                             android:id="@+id/tilPhone"
-                            style="@style/Widget.RouteRent.TextInputLayout"
+                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:hint="@string/login_phone_hint"
                             android:visibility="gone"
-                            app:boxCornerRadiusBottomEnd="18dp"
-                            app:boxCornerRadiusBottomStart="18dp"
-                            app:boxCornerRadiusTopEnd="18dp"
-                            app:boxCornerRadiusTopStart="18dp"
+                            app:boxCornerRadiusBottomEnd="24dp"
+                            app:boxCornerRadiusBottomStart="24dp"
+                            app:boxCornerRadiusTopEnd="24dp"
+                            app:boxCornerRadiusTopStart="24dp"
                             app:endIconMode="clear_text"
                             app:helperText="Use your active WhatsApp or SMS number"
                             app:startIconDrawable="@drawable/ic_carrier">
@@ -179,14 +181,14 @@
 
                         <com.google.android.material.textfield.TextInputLayout
                             android:id="@+id/tilEmail"
-                            style="@style/Widget.RouteRent.TextInputLayout"
+                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:hint="@string/login_email_hint"
-                            app:boxCornerRadiusBottomEnd="18dp"
-                            app:boxCornerRadiusBottomStart="18dp"
-                            app:boxCornerRadiusTopEnd="18dp"
-                            app:boxCornerRadiusTopStart="18dp"
+                            app:boxCornerRadiusBottomEnd="24dp"
+                            app:boxCornerRadiusBottomStart="24dp"
+                            app:boxCornerRadiusTopEnd="24dp"
+                            app:boxCornerRadiusTopStart="24dp"
                             app:endIconMode="clear_text"
                             app:helperText="Use the email linked to your ShareRent account"
                             app:startIconDrawable="@drawable/ic_verified_student">
@@ -302,15 +304,15 @@
 
                         <com.google.android.material.textfield.TextInputLayout
                             android:id="@+id/tilOtp"
-                            style="@style/Widget.RouteRent.TextInputLayout"
+                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
                             android:hint="@string/login_otp_hint"
-                            app:boxCornerRadiusBottomEnd="18dp"
-                            app:boxCornerRadiusBottomStart="18dp"
-                            app:boxCornerRadiusTopEnd="18dp"
-                            app:boxCornerRadiusTopStart="18dp"
+                            app:boxCornerRadiusBottomEnd="24dp"
+                            app:boxCornerRadiusBottomStart="24dp"
+                            app:boxCornerRadiusTopEnd="24dp"
+                            app:boxCornerRadiusTopStart="24dp"
                             app:helperText="Auto-fill works for supported SMS messages"
                             app:startIconDrawable="@drawable/ic_shield">
 
@@ -430,12 +432,19 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnPrimary"
-                        style="@style/Widget.RouteRent.Button.Primary"
+                        style="@style/Widget.MaterialComponents.Button"
                         android:layout_width="match_parent"
-                        android:layout_height="58dp"
-                        android:layout_marginTop="20dp"
+                        android:layout_height="64dp"
+                        android:layout_marginTop="24dp"
                         android:contentDescription="Primary Action Button"
                         android:filterTouchesWhenObscured="true"
+                        app:cornerRadius="32dp"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        android:letterSpacing="0.01"
+                        app:backgroundTint="@color/primary_accent_dark"
+                        app:rippleColor="#33FFFFFF"
+                        app:elevation="4dp"
                         android:text="@string/login_primary_request" />
 
                     <TextView

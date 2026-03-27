@@ -34,8 +34,8 @@
                 android:id="@+id/tvBalance"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="₹0.00"
-                android:textSize="44sp"
+                android:text="Rs 2350"
+                android:textSize="52sp"
                 android:textStyle="bold"
                 android:textColor="@color/primary_accent"
                 android:fontFamily="sans-serif-medium"
@@ -82,7 +82,7 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:layout_marginHorizontal="20dp"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="16dp"
             android:weightSum="3">
 
             <!-- Add Money -->
@@ -110,9 +110,10 @@
                     android:layout_height="wrap_content"
                     android:text="Add Money"
                     android:textColor="@color/text_primary"
-                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:textSize="13sp"
                     android:fontFamily="sans-serif-medium"
-                    android:layout_marginTop="8dp" />
+                    android:layout_marginTop="10dp" />
             </LinearLayout>
 
             <!-- Withdraw -->
@@ -170,9 +171,10 @@
                     android:layout_height="wrap_content"
                     android:text="Deposits"
                     android:textColor="@color/text_primary"
-                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:textSize="13sp"
                     android:fontFamily="sans-serif-medium"
-                    android:layout_marginTop="8dp" />
+                    android:layout_marginTop="10dp" />
             </LinearLayout>
         </LinearLayout>
 

@@ -27,4 +27,10 @@ public class Notification {
 
     @SerializedName("imageUrl")
     public String imageUrl;
+
+    @SerializedName("price")
+    public String price;
+
+    @SerializedName("offererName")
+    public String offererName;
 }

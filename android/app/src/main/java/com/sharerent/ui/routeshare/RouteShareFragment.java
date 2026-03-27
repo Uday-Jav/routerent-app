@@ -45,11 +45,14 @@ import retrofit2.Callback;
 import retrofit2.Response;
 
 /**
- * RouteShareFragment — Clean route search interface
+ * RouteShareFragment — Uber/Ola-style route search interface
  *
  * Features:
  * - Earnings hero banner with average trip earnings
- * - From / To / Date route inputs with Nominatim search
+ * - From / To / Date route inputs with Google Places + Nominatim search
+ * - Single-tap pin placement on embedded map
+ * - Full-screen map expansion for precise selection
+ * - Reverse geocoding (auto address fill)
  * - Search results showing traveler profiles with trust scores
  */
 public class RouteShareFragment extends Fragment implements OnMapReadyCallback {
@@ -67,6 +70,7 @@ public class RouteShareFragment extends Fragment implements OnMapReadyCallback {
 
     private boolean isSelectingOrigin = true;
 
+    // Places autocomplete launcher
     private final ActivityResultLauncher<Intent> placesLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
@@ -87,6 +91,40 @@ public class RouteShareFragment extends Fragment implements OnMapReadyCallback {
                             updateMapMarker(latLng, "Destination: " + name, false);
                         }
                         updatePinnedSummary();
+                    }
+                }
+            });
+
+    // Full-screen map launcher — returns pickup + drop locations
+    private final ActivityResultLauncher<Intent> fullScreenMapLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
+                    Intent data = result.getData();
+
+                    double pLat = data.getDoubleExtra(FullScreenMapActivity.EXTRA_PICKUP_LAT, 0);
+                    double pLng = data.getDoubleExtra(FullScreenMapActivity.EXTRA_PICKUP_LNG, 0);
+                    String pAddr = data.getStringExtra(FullScreenMapActivity.EXTRA_PICKUP_ADDRESS);
+                    double dLat = data.getDoubleExtra(FullScreenMapActivity.EXTRA_DROP_LAT, 0);
+                    double dLng = data.getDoubleExtra(FullScreenMapActivity.EXTRA_DROP_LNG, 0);
+                    String dAddr = data.getStringExtra(FullScreenMapActivity.EXTRA_DROP_ADDRESS);
+
+                    if (pLat != 0 || pLng != 0) {
+                        originLat = pLat;
+                        originLng = pLng;
+                        binding.etOrigin.setText(pAddr != null && !pAddr.isEmpty() ? pAddr : formatPinnedLabel("From", new LatLng(pLat, pLng)));
+                        updateMapMarker(new LatLng(pLat, pLng), "Origin", true);
+                    }
+                    if (dLat != 0 || dLng != 0) {
+                        destLat = dLat;
+                        destLng = dLng;
+                        binding.etDestination.setText(dAddr != null && !dAddr.isEmpty() ? dAddr : formatPinnedLabel("To", new LatLng(dLat, dLng)));
+                        updateMapMarker(new LatLng(dLat, dLng), "Destination", false);
+                    }
+                    updatePinnedSummary();
+
+                    // Auto-fetch route polyline if both are set
+                    if ((pLat != 0 || pLng != 0) && (dLat != 0 || dLng != 0)) {
+                        viewModel.fetchRoute(originLat, originLng, destLat, destLng);
                     }
                 }
             });
@@ -116,6 +154,9 @@ public class RouteShareFragment extends Fragment implements OnMapReadyCallback {
         setupOfferRideFab(view);
         observeData();
 
+        // Expand map button → FullScreenMapActivity
+        binding.btnExpandMap.setOnClickListener(v -> launchFullScreenMap());
+
         // Load default/recent trips on startup
         viewModel.searchTrips(0, 0, 0, 0);
     }
@@ -128,16 +169,22 @@ public class RouteShareFragment extends Fragment implements OnMapReadyCallback {
                     Toast.makeText(requireContext(), "Reconnect to create a route.", Toast.LENGTH_SHORT).show();
                     return;
                 }
-                String origin = binding.etOrigin.getText().toString().trim();
-                String dest = binding.etDestination.getText().toString().trim();
 
-                if (origin.isEmpty() || dest.isEmpty()) {
-                    Toast.makeText(requireContext(), "Please select Origin and Destination first", Toast.LENGTH_SHORT)
-                            .show();
-                    return;
+                // Navigate to the new clean card-based Offer Ride form
+                Bundle args = new Bundle();
+                if (originLat != 0 || originLng != 0) {
+                    args.putDouble("pickupLat", originLat);
+                    args.putDouble("pickupLng", originLng);
+                    args.putString("pickupAddr", binding.etOrigin.getText().toString());
+                }
+                if (destLat != 0 || destLng != 0) {
+                    args.putDouble("dropLat", destLat);
+                    args.putDouble("dropLng", destLng);
+                    args.putString("dropAddr", binding.etDestination.getText().toString());
                 }
 
-                showCreateTripDialog(origin, dest);
+                androidx.navigation.Navigation.findNavController(view)
+                        .navigate(R.id.action_route_to_offer_ride, args);
             });
         }
     }
@@ -196,7 +243,14 @@ public class RouteShareFragment extends Fragment implements OnMapReadyCallback {
         adapter = new TripResultAdapter(trip -> {
             Bundle args = new Bundle();
             args.putString("tripId", trip.id);
-            // navigate to trip detail / booking
+            // Navigate to trip detail
+            try {
+                androidx.navigation.Navigation.findNavController(requireView())
+                        .navigate(R.id.navigation_trip_detail, args);
+            } catch (Exception e) {
+                // Fallback — navigation destination may not exist yet
+                Toast.makeText(requireContext(), "Ride detail coming soon", Toast.LENGTH_SHORT).show();
+            }
         });
 
         binding.rvTripResults.setLayoutManager(new LinearLayoutManager(requireContext()));
@@ -213,9 +267,18 @@ public class RouteShareFragment extends Fragment implements OnMapReadyCallback {
         binding.btnPinDestination.setOnClickListener(v -> setPinMode(false));
         setPinMode(true);
 
-        // Date tap → TODO: DatePicker
+        // Date tap → DatePicker
         binding.dateContainer.setOnClickListener(v -> {
-            binding.tvDate.setText("Today");
+            com.google.android.material.datepicker.MaterialDatePicker<Long> datePicker =
+                    com.google.android.material.datepicker.MaterialDatePicker.Builder.datePicker()
+                            .setTitleText("Select travel date")
+                            .setSelection(com.google.android.material.datepicker.MaterialDatePicker.todayInUtcMilliseconds())
+                            .build();
+            datePicker.addOnPositiveButtonClickListener(selection -> {
+                java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("dd MMM yyyy", Locale.getDefault());
+                binding.tvDate.setText(sdf.format(new java.util.Date(selection)));
+            });
+            datePicker.show(getParentFragmentManager(), "DATE_PICKER");
         });
 
         // Search button
@@ -252,9 +315,98 @@ public class RouteShareFragment extends Fragment implements OnMapReadyCallback {
     public void onMapReady(@NonNull GoogleMap map) {
         googleMap = map;
         googleMap.getUiSettings().setZoomControlsEnabled(true);
+
+        // Single-tap: place pin in current mode (Uber-style instant)
+        googleMap.setOnMapClickListener(this::handleMapTap);
+
+        // Long-press: backward compatibility
         googleMap.setOnMapLongClickListener(this::handleMapLongPress);
+
         // Default to India
         googleMap.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(20.5937, 78.9629), 5f));
+    }
+
+    /**
+     * Single-tap on map — places a pin instantly (Uber-style).
+     */
+    private void handleMapTap(LatLng latLng) {
+        if (isSelectingOrigin) {
+            originLat = latLng.latitude;
+            originLng = latLng.longitude;
+            updateMapMarker(latLng, "Origin", true);
+            reverseGeocodeAndFill(latLng, true);
+        } else {
+            destLat = latLng.latitude;
+            destLng = latLng.longitude;
+            updateMapMarker(latLng, "Destination", false);
+            reverseGeocodeAndFill(latLng, false);
+        }
+        updatePinnedSummary();
+    }
+
+    /**
+     * Launch full-screen map activity with current pin data.
+     */
+    private void launchFullScreenMap() {
+        Intent intent = new Intent(requireContext(), FullScreenMapActivity.class);
+        if (originLat != 0 || originLng != 0) {
+            intent.putExtra(FullScreenMapActivity.EXTRA_INIT_PICKUP_LAT, originLat);
+            intent.putExtra(FullScreenMapActivity.EXTRA_INIT_PICKUP_LNG, originLng);
+            intent.putExtra(FullScreenMapActivity.EXTRA_INIT_PICKUP_ADDR, binding.etOrigin.getText().toString());
+        }
+        if (destLat != 0 || destLng != 0) {
+            intent.putExtra(FullScreenMapActivity.EXTRA_INIT_DROP_LAT, destLat);
+            intent.putExtra(FullScreenMapActivity.EXTRA_INIT_DROP_LNG, destLng);
+            intent.putExtra(FullScreenMapActivity.EXTRA_INIT_DROP_ADDR, binding.etDestination.getText().toString());
+        }
+        fullScreenMapLauncher.launch(intent);
+    }
+
+    /**
+     * Reverse-geocode a location and fill the From/To text field.
+     */
+    private void reverseGeocodeAndFill(LatLng latLng, boolean isOrigin) {
+        String coordLabel = formatPinnedLabel(isOrigin ? "From" : "To", latLng);
+        if (isOrigin) {
+            binding.etOrigin.setText(coordLabel);
+        } else {
+            binding.etDestination.setText(coordLabel);
+        }
+
+        NominatimApiClient.getApi()
+                .searchPlaces(latLng.latitude + "," + latLng.longitude, "json", 1, 1)
+                .enqueue(new Callback<JsonArray>() {
+                    @Override
+                    public void onResponse(Call<JsonArray> call, Response<JsonArray> response) {
+                        if (response.isSuccessful() && response.body() != null && response.body().size() > 0) {
+                            JsonObject first = response.body().get(0).getAsJsonObject();
+                            if (first.has("display_name")) {
+                                String displayName = first.get("display_name").getAsString();
+                                String shortAddr = shortenAddress(displayName);
+                                if (getActivity() != null) {
+                                    getActivity().runOnUiThread(() -> {
+                                        if (isOrigin) {
+                                            binding.etOrigin.setText(shortAddr);
+                                        } else {
+                                            binding.etDestination.setText(shortAddr);
+                                        }
+                                    });
+                                }
+                            }
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(Call<JsonArray> call, Throwable t) {
+                        // Keep coord label
+                    }
+                });
+    }
+
+    private String shortenAddress(String displayName) {
+        String[] parts = displayName.split(",");
+        if (parts.length <= 3) return displayName.trim();
+        return (parts[0].trim() + ", " + parts[1].trim() + ", " + parts[2].trim());
     }
 
     private void setPinMode(boolean originMode) {
@@ -264,8 +416,8 @@ public class RouteShareFragment extends Fragment implements OnMapReadyCallback {
         binding.btnPinDestination.setStrokeColorResource(originMode ? R.color.glass_border : R.color.primary_accent);
         binding.btnPinDestination.setTextColor(requireContext().getColor(originMode ? R.color.text_primary : R.color.primary_accent));
         binding.tvMapHint.setText(originMode
-                ? "Long press the map to set the pickup pin."
-                : "Long press the map to set the destination pin.");
+                ? "Tap map to set pickup · Long press for precision"
+                : "Tap map to set destination · Long press for precision");
     }
 
     private void handleMapLongPress(LatLng latLng) {
@@ -281,6 +433,7 @@ public class RouteShareFragment extends Fragment implements OnMapReadyCallback {
             updateMapMarker(latLng, "Destination pin", false);
         }
         updatePinnedSummary();
+        reverseGeocodeAndFill(latLng, isSelectingOrigin);
         Toast.makeText(requireContext(), isSelectingOrigin ? "Origin pin saved" : "Destination pin saved", Toast.LENGTH_SHORT).show();
     }
 
@@ -326,21 +479,25 @@ public class RouteShareFragment extends Fragment implements OnMapReadyCallback {
     private void observeData() {
         viewModel.getTrips().observe(getViewLifecycleOwner(), trips -> {
             adapter.submitList(trips);
-            binding.tvResultsCount.setText(trips.size() + " routes found");
+            if (trips.isEmpty()) {
+                binding.tvResultsCount.setText("No routes found");
+            } else {
+                binding.tvResultsCount.setText(trips.size() + " routes found");
+            }
         });
 
         viewModel.getRoutePolyline().observe(getViewLifecycleOwner(), latLngs -> {
             if (googleMap == null || latLngs == null || latLngs.isEmpty()) return;
-            
+
             if (currentRoutePolyline != null) {
                 currentRoutePolyline.remove();
             }
-            
+
             PolylineOptions polylineOptions = new PolylineOptions()
                     .addAll(latLngs)
                     .color(requireContext().getColor(R.color.primary_accent))
                     .width(12f);
-            
+
             currentRoutePolyline = googleMap.addPolyline(polylineOptions);
         });
 
@@ -362,6 +519,7 @@ public class RouteShareFragment extends Fragment implements OnMapReadyCallback {
                 Toast.makeText(requireContext(), error, Toast.LENGTH_SHORT).show();
         });
     }
+
     @Override
     public void onDestroyView() {
         super.onDestroyView();

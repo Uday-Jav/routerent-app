@@ -55,6 +55,13 @@
             app:exitAnim="@anim/slide_out_left"
             app:popEnterAnim="@anim/slide_in_left"
             app:popExitAnim="@anim/slide_out_right" />
+        <action
+            android:id="@+id/action_route_to_offer_ride"
+            app:destination="@id/navigation_offer_ride"
+            app:enterAnim="@anim/slide_in_right"
+            app:exitAnim="@anim/slide_out_left"
+            app:popEnterAnim="@anim/slide_in_left"
+            app:popExitAnim="@anim/slide_out_right" />
     </fragment>
 
     <fragment
@@ -137,10 +144,20 @@
         android:name="com.sharerent.ui.admin.AdminFragment"
         android:label="Admin" />
 
-    <!-- Camera -->
+    <!-- Ride Overhaul: Offer Ride Screen -->
     <fragment
-        android:id="@+id/navigation_camera"
-        android:name="com.sharerent.ui.camera.CameraFragment"
-        android:label="Camera" />
+        android:id="@+id/navigation_offer_ride"
+        android:name="com.sharerent.ui.routeshare.OfferRideFragment"
+        android:label="Offer Ride" />
+
+    <!-- Ride Overhaul: Trip Detail Screen -->
+    <fragment
+        android:id="@+id/navigation_trip_detail"
+        android:name="com.sharerent.ui.routeshare.TripDetailFragment"
+        android:label="Ride Details">
+        <argument
+            android:name="tripId"
+            app:argType="string" />
+    </fragment>
 
 </navigation>

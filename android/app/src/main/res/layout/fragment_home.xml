@@ -59,15 +59,31 @@
                             android:textStyle="bold"
                             android:fontFamily="sans-serif-medium" />
 
-                        <ImageButton
-                            android:id="@+id/btnNotifications"
-                            android:layout_width="44dp"
-                            android:layout_height="44dp"
-                            android:background="@drawable/bg_glass_pill"
-                            android:contentDescription="Notifications"
-                            android:padding="11dp"
-                            android:src="@android:drawable/ic_popup_reminder"
-                            app:tint="@color/white" />
+                        <FrameLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content">
+                            
+                            <ImageButton
+                                android:id="@+id/btnNotifications"
+                                android:layout_width="44dp"
+                                android:layout_height="44dp"
+                                android:background="@drawable/bg_glass_pill"
+                                android:contentDescription="Notifications"
+                                android:padding="11dp"
+                                android:src="@android:drawable/ic_popup_reminder"
+                                app:tint="@color/white" />
+
+                            <View
+                                android:id="@+id/badgeNotification"
+                                android:layout_width="10dp"
+                                android:layout_height="10dp"
+                                android:layout_gravity="top|end"
+                                android:layout_marginTop="8dp"
+                                android:layout_marginEnd="8dp"
+                                android:background="@drawable/bg_unread_dot"
+                                android:elevation="4dp"
+                                android:visibility="gone" />
+                        </FrameLayout>
                     </LinearLayout>
 
                     <TextView
@@ -211,9 +227,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:visibility="gone"
-                app:cardBackgroundColor="@android:color/transparent"
+                app:cardBackgroundColor="@color/trust_blue"
                 app:cardCornerRadius="24dp"
-                app:cardElevation="0dp">
+                app:cardElevation="8dp">
 
                 <LinearLayout
                     android:id="@+id/adBannerContent"
@@ -223,49 +239,72 @@
                     android:orientation="vertical"
                     android:padding="16dp">
 
-                    <TextView
-                        android:id="@+id/tvAdTag"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_glass_pill"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="4dp"
-                        android:text="Sponsored"
-                        android:textAllCaps="true"
-                        android:textColor="@color/white"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvAdTitle"
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:text="Special offer"
-                        android:textColor="@color/white"
-                        android:textSize="20sp"
-                        android:textStyle="bold"
-                        android:fontFamily="sans-serif-medium" />
+                        android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/tvAdSubtitle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="Limited time campus promo"
-                        android:textColor="#E6FFFFFF"
-                        android:textSize="13sp" />
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnAdCta"
-                        android:layout_width="wrap_content"
-                        android:layout_height="40dp"
-                        android:layout_marginTop="14dp"
-                        android:text="View"
-                        android:textColor="#112729"
-                        android:textStyle="bold"
-                        app:backgroundTint="@color/white"
-                        app:cornerRadius="12dp" />
+                            <TextView
+                                android:id="@+id/tvAdTag"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_glass_pill"
+                                android:paddingHorizontal="10dp"
+                                android:paddingVertical="4dp"
+                                android:text="Sponsored"
+                                android:textAllCaps="true"
+                                android:textColor="@color/text_primary"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvAdTitle"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp"
+                                android:text="Special offer"
+                                android:textColor="@color/white"
+                                android:textSize="20sp"
+                                android:textStyle="bold"
+                                android:fontFamily="sans-serif-medium" />
+
+                            <TextView
+                                android:id="@+id/tvAdSubtitle"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:text="Limited time campus promo"
+                                android:textColor="#E6FFFFFF"
+                                android:textSize="13sp" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnAdCta"
+                                android:layout_width="wrap_content"
+                                android:layout_height="44dp"
+                                android:layout_marginTop="16dp"
+                                android:text="View"
+                                android:textColor="@color/text_primary"
+                                android:textStyle="bold"
+                                app:backgroundTint="@color/surface_dark"
+                                app:cornerRadius="22dp" />
+                        </LinearLayout>
+
+                        <ImageView
+                            android:id="@+id/ivAdImage"
+                            android:layout_width="80dp"
+                            android:layout_height="80dp"
+                            android:layout_gravity="center_vertical"
+                            android:layout_marginStart="12dp"
+                            android:scaleType="centerCrop"
+                            android:src="@drawable/ic_search" 
+                            android:contentDescription="Sponsored Img" />
+                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
