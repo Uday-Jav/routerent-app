@@ -160,4 +160,10 @@
             app:argType="string" />
     </fragment>
 
+    <!-- Camera -->
+    <fragment
+        android:id="@+id/navigation_camera"
+        android:name="com.sharerent.ui.camera.CameraFragment"
+        android:label="Camera" />
+
 </navigation>

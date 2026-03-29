@@ -73,6 +73,13 @@ public class NotificationAdapter extends ListAdapter<Notification, NotificationA
             tvTitle.setText(notification.title);
             tvMessage.setText(notification.message);
 
+            if (notification.price != null && !notification.price.isEmpty()) {
+                tvMessage.append("\nPrice: ₹" + notification.price);
+            }
+            if (notification.offererName != null && !notification.offererName.isEmpty()) {
+                tvMessage.append("\nFrom: " + notification.offererName);
+            }
+
             // Format time nicely if possible, fallback to raw string
             if (notification.createdAt != null && notification.createdAt.length() >= 16) {
                 tvTime.setText(

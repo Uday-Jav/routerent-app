@@ -25,7 +25,7 @@ public class NearbyItem {
     }
 
     public String getPrice() {
-        return item != null ? "₹" + (int) item.pricePerDay + "/day" : "";
+        return item != null ? "₹" + (int) item.pricePerDay : "";
     }
 
     public String getOwnerName() {

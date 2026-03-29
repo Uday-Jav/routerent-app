@@ -311,16 +311,17 @@ public class FullScreenMapActivity extends AppCompatActivity implements OnMapRea
                             }
                         }
 
+                        final String finalAddress = address;
                         if (isPickup) {
-                            pickupAddress = address;
+                            pickupAddress = finalAddress;
                             runOnUiThread(() -> {
-                                etPickupSearch.setText(address);
+                                etPickupSearch.setText(finalAddress);
                                 btnClearPickup.setVisibility(View.VISIBLE);
                             });
                         } else {
-                            dropAddress = address;
+                            dropAddress = finalAddress;
                             runOnUiThread(() -> {
-                                etDropSearch.setText(address);
+                                etDropSearch.setText(finalAddress);
                                 btnClearDrop.setVisibility(View.VISIBLE);
                             });
                         }

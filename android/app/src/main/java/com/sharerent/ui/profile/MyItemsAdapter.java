@@ -53,7 +53,7 @@ public class MyItemsAdapter extends RecyclerView.Adapter<MyItemsAdapter.ViewHold
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         Item item = items.get(position);
         holder.tvTitle.setText(item.title != null ? item.title : "Untitled");
-        holder.tvPrice.setText(String.format(Locale.US, "\u20B9%d/day", (int) item.pricePerDay));
+        holder.tvPrice.setText(String.format(Locale.US, "\u20B9%d", (int) item.pricePerDay));
         holder.tvStatus.setText(item.status != null ? item.status : "ACTIVE");
 
         if (item.status != null && item.status.equalsIgnoreCase("INACTIVE")) {

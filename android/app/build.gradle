@@ -10,6 +10,9 @@ def renderBackendUrl = "https://rental-backend-fxa1.onrender.com"
 def backendUrlOverride = (project.findProperty("backendUrl") ?: System.getenv("SHARERENT_BACKEND_URL") ?: "").toString().trim()
 def backendTarget = (project.findProperty("backendTarget") ?: "local").toString().toLowerCase()
 def selectedBackendUrl = backendUrlOverride ? backendUrlOverride : (backendTarget == "render" ? renderBackendUrl : localBackendUrl)
+def razorpayKeyId = (project.findProperty("razorpayKeyId")
+        ?: System.getenv("RAZORPAY_KEY_ID")
+        ?: "rzp_test_SWB5ffWXqbFj1d").toString().trim()
 
 android {
     namespace 'com.sharerent'
@@ -29,7 +32,7 @@ android {
         buildConfigField "String", "EMULATOR_BASE_URL", "\"${localBackendUrl}\""
         buildConfigField "String", "DEVICE_BASE_URL", "\"${renderBackendUrl}\""
         buildConfigField "String", "BACKEND_URL_OVERRIDE", "\"${backendUrlOverride}\""
-        buildConfigField "String", "RAZORPAY_KEY_ID", '"rzp_test_your_key_id"'
+        buildConfigField "String", "RAZORPAY_KEY_ID", "\"${razorpayKeyId}\""
         buildConfigField "String", "GOOGLE_MAPS_KEY", '"AIzaSyAOVYRIgupAurZup5y1PRh8Ismb1A3lLao"'
         manifestPlaceholders = [GOOGLE_MAPS_KEY: "AIzaSyAOVYRIgupAurZup5y1PRh8Ismb1A3lLao"]
     }

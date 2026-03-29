@@ -100,6 +100,7 @@ public class HomeFragment extends Fragment {
             viewModel.loadNearbyItems(requireContext());
         }
         loadActiveAd();
+        refreshUnreadNotifications();
     }
 
     private void setupFab() {
@@ -430,6 +431,24 @@ public class HomeFragment extends Fragment {
             @Override
             public void onFailure(Call<Map<String, Object>> call, Throwable t) {
                 // Keep cached values.
+            }
+        });
+    }
+
+    private void refreshUnreadNotifications() {
+        api.getUnreadNotificationCount().enqueue(new Callback<Map<String, Long>>() {
+            @Override
+            public void onResponse(Call<Map<String, Long>> call, Response<Map<String, Long>> response) {
+                if (getView() == null || !response.isSuccessful() || response.body() == null) return;
+                Long count = response.body().get("count");
+                View badge = binding.getRoot().findViewById(R.id.badgeNotification);
+                if (badge != null) {
+                    badge.setVisibility(count != null && count > 0 ? View.VISIBLE : View.GONE);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<Map<String, Long>> call, Throwable t) {
             }
         });
     }

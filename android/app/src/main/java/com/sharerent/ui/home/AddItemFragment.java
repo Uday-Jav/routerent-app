@@ -26,11 +26,13 @@ import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.gson.Gson;
 import com.sharerent.R;
 import com.sharerent.data.model.Item;
 import com.sharerent.data.remote.ApiClient;
 import com.sharerent.data.remote.ShareRentApi;
 import com.sharerent.ui.camera.CameraFragment;
+import com.sharerent.util.MultipartUploadUtil;
 import com.sharerent.util.NetworkErrorUtil;
 import com.sharerent.util.NetworkMonitor;
 
@@ -39,6 +41,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
 
+import okhttp3.MediaType;
+import okhttp3.MultipartBody;
+import okhttp3.RequestBody;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -260,9 +265,30 @@ public class AddItemFragment extends Fragment {
             btnSubmit.setEnabled(false);
             btnSubmit.setText(editingItemId != null && !editingItemId.trim().isEmpty() ? "Saving..." : "Creating...");
 
-            Call<Item> submitCall = editingItemId != null && !editingItemId.trim().isEmpty()
-                    ? api.updateItem(editingItemId, request)
-                    : api.createItem(request);
+            Call<Item> submitCall;
+            if (editingItemId != null && !editingItemId.trim().isEmpty()) {
+                if (selectedImages.isEmpty()) {
+                    submitCall = api.updateItem(editingItemId, request);
+                } else {
+                    List<MultipartBody.Part> photoParts = buildSelectedImageParts();
+                    if (photoParts == null) {
+                        resetSubmitButton(btnSubmit);
+                        Toast.makeText(requireContext(), "Could not read one or more selected photos", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    submitCall = api.updateItemWithPhotos(editingItemId, buildItemJsonPart(request), photoParts);
+                }
+            } else if (selectedImages.isEmpty()) {
+                submitCall = api.createItemSimple(request);
+            } else {
+                List<MultipartBody.Part> photoParts = buildSelectedImageParts();
+                if (photoParts == null) {
+                    resetSubmitButton(btnSubmit);
+                    Toast.makeText(requireContext(), "Could not read one or more selected photos", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                submitCall = api.createItemWithPhotos(buildItemJsonPart(request), photoParts);
+            }
 
             submitCall.enqueue(new Callback<Item>() {
                 @Override
@@ -270,8 +296,7 @@ public class AddItemFragment extends Fragment {
                     if (getView() == null) {
                         return;
                     }
-                    btnSubmit.setEnabled(true);
-                    btnSubmit.setText(editingItemId != null && !editingItemId.trim().isEmpty() ? "Save Listing" : "List Item");
+                    resetSubmitButton(btnSubmit);
 
                     if (response.isSuccessful() && response.body() != null) {
                         String successMessage = editingItemId != null && !editingItemId.trim().isEmpty()
@@ -291,12 +316,40 @@ public class AddItemFragment extends Fragment {
                     if (getView() == null) {
                         return;
                     }
-                    btnSubmit.setEnabled(true);
-                    btnSubmit.setText(editingItemId != null && !editingItemId.trim().isEmpty() ? "Save Listing" : "List Item");
+                    resetSubmitButton(btnSubmit);
                     Toast.makeText(requireContext(), NetworkErrorUtil.toUserMessage(t), Toast.LENGTH_LONG).show();
                 }
             });
         });
+    }
+
+    private void resetSubmitButton(Button btnSubmit) {
+        btnSubmit.setEnabled(true);
+        btnSubmit.setText(editingItemId != null && !editingItemId.trim().isEmpty() ? "Save Listing" : "List Item");
+    }
+
+    private RequestBody buildItemJsonPart(Map<String, Object> request) {
+        String json = new Gson().toJson(request);
+        return RequestBody.create(json, MediaType.parse("application/json"));
+    }
+
+    @Nullable
+    private List<MultipartBody.Part> buildSelectedImageParts() {
+        List<MultipartBody.Part> photoParts = new ArrayList<>();
+        for (int i = 0; i < selectedImages.size(); i++) {
+            Uri uri = selectedImages.get(i);
+            MultipartBody.Part part = MultipartUploadUtil.buildFilePart(
+                    requireContext(),
+                    "photos",
+                    uri,
+                    "item-photo-" + (i + 1),
+                    "image/jpeg");
+            if (part == null) {
+                return null;
+            }
+            photoParts.add(part);
+        }
+        return photoParts;
     }
 
     private void loadItemForEdit(View view) {

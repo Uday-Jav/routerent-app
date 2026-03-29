@@ -1,5 +1,8 @@
 package com.sharerent.ui.home;
 
+import android.app.DatePickerDialog;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -12,35 +15,38 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
-import android.content.Intent;
-import android.net.Uri;
 
 import com.bumptech.glide.Glide;
 import com.google.android.material.button.MaterialButton;
 import com.sharerent.R;
 import com.sharerent.ShareRentApp;
+import com.sharerent.data.model.BookingModel;
+import com.sharerent.data.model.CreateBookingModelRequest;
 import com.sharerent.data.model.Item;
 import com.sharerent.data.remote.ApiClient;
 import com.sharerent.data.remote.ShareRentApi;
-import com.sharerent.ui.chat.ChatActivity;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.Locale;
 
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-/**
- * ItemDetailFragment - Full item detail screen loaded from backend item data.
- */
 public class ItemDetailFragment extends Fragment {
 
     private static final String INR_SYMBOL = "\u20B9";
+    private static final DateTimeFormatter DISPLAY_DATE_FORMAT =
+            DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.US);
 
     private String itemId;
-    private View selectedDeliveryOption = null;
     private ShareRentApi api;
     private Item currentItem;
+    private LocalDate selectedStartDate;
+    private LocalDate selectedEndDate;
 
     private androidx.viewpager2.widget.ViewPager2 vpItemImages;
     private TextView tvImageCounter;
@@ -53,9 +59,14 @@ public class ItemDetailFragment extends Fragment {
     private TextView tvOwnerName;
     private TextView tvCollegeName;
     private TextView tvStudentUid;
+    private TextView tvStartDateValue;
+    private TextView tvEndDateValue;
+    private TextView tvBookingDateHint;
     private MaterialButton btnRequestRental;
     private MaterialButton btnCallOwner;
     private MaterialButton btnChatOwner;
+    private View cardStartDate;
+    private View cardEndDate;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -79,6 +90,7 @@ public class ItemDetailFragment extends Fragment {
         api = ApiClient.createService(ShareRentApi.class);
         bindViews(view);
         bindInteractions(view);
+        updateBookingDateUi();
         loadItemDetails();
     }
 
@@ -94,20 +106,27 @@ public class ItemDetailFragment extends Fragment {
         tvOwnerName = view.findViewById(R.id.tvOwnerName);
         tvCollegeName = view.findViewById(R.id.tvCollegeName);
         tvStudentUid = view.findViewById(R.id.tvStudentUid);
+        tvStartDateValue = view.findViewById(R.id.tvStartDateValue);
+        tvEndDateValue = view.findViewById(R.id.tvEndDateValue);
+        tvBookingDateHint = view.findViewById(R.id.tvBookingDateHint);
         btnRequestRental = view.findViewById(R.id.btnRequestRental);
         btnCallOwner = view.findViewById(R.id.btnCallOwner);
         btnChatOwner = view.findViewById(R.id.btnChatOwner);
+        cardStartDate = view.findViewById(R.id.cardStartDate);
+        cardEndDate = view.findViewById(R.id.cardEndDate);
     }
 
     private void bindInteractions(@NonNull View view) {
         view.findViewById(R.id.btnBack).setOnClickListener(v -> requireActivity().onBackPressed());
 
-        View optionPickup = view.findViewById(R.id.optionSelfPickup);
-        View optionCarrier = view.findViewById(R.id.optionStudentCarrier);
-
-        optionPickup.setOnClickListener(v -> selectDeliveryOption(v, optionCarrier));
-        optionCarrier.setOnClickListener(v -> selectDeliveryOption(v, optionPickup));
-        selectDeliveryOption(optionPickup, optionCarrier);
+        cardStartDate.setOnClickListener(v -> openDatePicker(true));
+        cardEndDate.setOnClickListener(v -> {
+            if (selectedStartDate == null) {
+                Toast.makeText(requireContext(), "Select a start date first", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            openDatePicker(false);
+        });
 
         btnRequestRental.setOnClickListener(v -> {
             if (currentItem == null) {
@@ -118,6 +137,13 @@ public class ItemDetailFragment extends Fragment {
                 Toast.makeText(requireContext(), "This is your own listed item", Toast.LENGTH_SHORT).show();
                 return;
             }
+
+            String validationError = getBookingDateValidationError();
+            if (validationError != null) {
+                Toast.makeText(requireContext(), validationError, Toast.LENGTH_SHORT).show();
+                return;
+            }
+
             showRequestRentalDialog();
         });
 
@@ -140,10 +166,7 @@ public class ItemDetailFragment extends Fragment {
                 Toast.makeText(requireContext(), "You cannot chat on your own listing", Toast.LENGTH_SHORT).show();
                 return;
             }
-            Intent intent = new Intent(requireContext(), ChatActivity.class);
-            intent.putExtra("userId", currentItem.owner.id);
-            intent.putExtra("userName", currentItem.owner.fullName);
-            startActivity(intent);
+            openExistingChatForItem();
         });
     }
 
@@ -235,56 +258,210 @@ public class ItemDetailFragment extends Fragment {
             ivOwnerPhoto.setImageResource(android.R.drawable.ic_menu_camera);
         }
 
-        setRequestButtonState(item);
+        updateBookingDateUi();
     }
 
     private void showRequestRentalDialog() {
-        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(requireContext());
-        builder.setTitle("Request Rental");
-        builder.setMessage("Are you sure you want to request this item? The owner will be notified for approval.");
+        long billedDays = ChronoUnit.DAYS.between(selectedStartDate, selectedEndDate) + 1;
+        String message = "Request this item from "
+                + formatDisplayDate(selectedStartDate)
+                + " to "
+                + formatDisplayDate(selectedEndDate)
+                + "?\n\n"
+                + billedDays
+                + " billed days will be sent to the owner for approval.";
 
-        builder.setPositiveButton("Confirm Request", (dialog, which) -> {
-            createBookingRequest();
-        });
-        builder.setNegativeButton("Cancel", null);
-        builder.show();
+        new android.app.AlertDialog.Builder(requireContext())
+                .setTitle("Request Rental")
+                .setMessage(message)
+                .setPositiveButton("Confirm Request", (dialog, which) ->
+                        createBookingRequest(selectedStartDate, selectedEndDate))
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
-    private void createBookingRequest() {
+    private void createBookingRequest(@NonNull LocalDate startDate, @NonNull LocalDate endDate) {
         btnRequestRental.setEnabled(false);
         btnRequestRental.setText("Requesting...");
 
-        java.util.Map<String, Object> request = new java.util.HashMap<>();
-        request.put("itemId", currentItem.id);
-        request.put("deliveryOption", selectedDeliveryOption.getId() == R.id.optionSelfPickup ? "PICKUP" : "CARRIER");
+        CreateBookingModelRequest request = new CreateBookingModelRequest(
+                currentItem.id,
+                startDate.toString(),
+                endDate.toString());
 
-        api.createBooking(request).enqueue(new Callback<com.sharerent.data.model.Booking>() {
+        api.createBooking(request).enqueue(new Callback<BookingModel>() {
             @Override
-            public void onResponse(Call<com.sharerent.data.model.Booking> call, Response<com.sharerent.data.model.Booking> response) {
-                if (getView() == null) return;
-                btnRequestRental.setEnabled(true);
-                btnRequestRental.setText(R.string.btn_request_rental);
+            public void onResponse(Call<BookingModel> call, Response<BookingModel> response) {
+                if (getView() == null) {
+                    return;
+                }
 
                 if (response.isSuccessful()) {
                     Toast.makeText(requireContext(), "Rental request sent successfully!", Toast.LENGTH_LONG).show();
                     Navigation.findNavController(requireView()).navigate(R.id.navigation_booking);
                 } else {
+                    updateRequestButtonState(currentItem);
                     Toast.makeText(requireContext(), ApiClient.getErrorMessage(response), Toast.LENGTH_SHORT).show();
                 }
             }
 
             @Override
-            public void onFailure(Call<com.sharerent.data.model.Booking> call, Throwable t) {
-                if (getView() == null) return;
-                btnRequestRental.setEnabled(true);
-                btnRequestRental.setText(R.string.btn_request_rental);
+            public void onFailure(Call<BookingModel> call, Throwable t) {
+                if (getView() == null) {
+                    return;
+                }
+                updateRequestButtonState(currentItem);
                 Toast.makeText(requireContext(), "Network error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
             }
         });
     }
 
+    private void openExistingChatForItem() {
+        if (currentItem == null || currentItem.id == null) {
+            Toast.makeText(requireContext(), "Item data still loading", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        api.getMyBookings().enqueue(new Callback<java.util.List<BookingModel>>() {
+            @Override
+            public void onResponse(Call<java.util.List<BookingModel>> call, Response<java.util.List<BookingModel>> response) {
+                if (getView() == null) {
+                    return;
+                }
+                if (!response.isSuccessful() || response.body() == null) {
+                    Toast.makeText(requireContext(), "Unable to open chat right now", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                BookingModel matchingBooking = null;
+                for (BookingModel booking : response.body()) {
+                    if (booking == null || booking.item == null || booking.item.id == null) {
+                        continue;
+                    }
+                    if (!currentItem.id.equals(booking.item.id)) {
+                        continue;
+                    }
+                    if ("REJECTED".equalsIgnoreCase(booking.status) || "CANCELLED".equalsIgnoreCase(booking.status)) {
+                        continue;
+                    }
+                    matchingBooking = booking;
+                    break;
+                }
+
+                if (matchingBooking == null) {
+                    Toast.makeText(
+                            requireContext(),
+                            "Request this item first to start chat with the owner",
+                            Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                Intent intent = new Intent(requireContext(), com.sharerent.ui.chat.ChatActivity.class);
+                intent.putExtra("bookingId", matchingBooking.id);
+                intent.putExtra("userName", resolveOwnerDisplayName());
+                startActivity(intent);
+            }
+
+            @Override
+            public void onFailure(Call<java.util.List<BookingModel>> call, Throwable t) {
+                if (getView() != null) {
+                    Toast.makeText(requireContext(), "Network error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+    }
+
+    private void openDatePicker(boolean selectingStartDate) {
+        LocalDate today = LocalDate.now();
+        LocalDate minDate = selectingStartDate
+                ? today
+                : (selectedStartDate != null ? selectedStartDate.plusDays(1) : today.plusDays(1));
+        LocalDate initialDate = selectingStartDate
+                ? (selectedStartDate != null ? selectedStartDate : minDate)
+                : (selectedEndDate != null ? selectedEndDate : minDate);
+
+        DatePickerDialog dialog = new DatePickerDialog(
+                requireContext(),
+                (view, year, month, dayOfMonth) -> onDateSelected(
+                        selectingStartDate,
+                        LocalDate.of(year, month + 1, dayOfMonth)),
+                initialDate.getYear(),
+                initialDate.getMonthValue() - 1,
+                initialDate.getDayOfMonth());
+        dialog.getDatePicker().setMinDate(toPickerMillis(minDate));
+        dialog.show();
+    }
+
+    private void onDateSelected(boolean selectingStartDate, @NonNull LocalDate pickedDate) {
+        if (selectingStartDate) {
+            selectedStartDate = pickedDate;
+            if (selectedEndDate == null || !selectedStartDate.isBefore(selectedEndDate)) {
+                selectedEndDate = pickedDate.plusDays(1);
+            }
+        } else {
+            selectedEndDate = pickedDate;
+        }
+
+        updateBookingDateUi();
+    }
+
+    private void updateBookingDateUi() {
+        tvStartDateValue.setText(selectedStartDate != null ? formatDisplayDate(selectedStartDate) : "Select");
+        tvEndDateValue.setText(selectedEndDate != null ? formatDisplayDate(selectedEndDate) : "Select");
+
+        String validationError = getBookingDateValidationError();
+        if (validationError != null) {
+            tvBookingDateHint.setText(validationError);
+        } else {
+            long billedDays = ChronoUnit.DAYS.between(selectedStartDate, selectedEndDate) + 1;
+            tvBookingDateHint.setText(billedDays + " billed days selected");
+        }
+
+        updateRequestButtonState(currentItem);
+    }
+
+    private void updateRequestButtonState(@Nullable Item item) {
+        if (item == null) {
+            btnRequestRental.setEnabled(false);
+            return;
+        }
+        if (isOwnItem(item)) {
+            btnRequestRental.setEnabled(false);
+            btnRequestRental.setText("Your Listed Item");
+            return;
+        }
+
+        String validationError = getBookingDateValidationError();
+        if (validationError != null) {
+            btnRequestRental.setEnabled(false);
+            btnRequestRental.setText("Select Booking Dates");
+            return;
+        }
+
+        btnRequestRental.setEnabled(true);
+        btnRequestRental.setText(R.string.btn_request_rental);
+    }
+
+    @Nullable
+    private String getBookingDateValidationError() {
+        if (selectedStartDate == null || selectedEndDate == null) {
+            return "Select both booking dates to continue.";
+        }
+
+        LocalDate today = LocalDate.now();
+        if (selectedStartDate.isBefore(today) || selectedEndDate.isBefore(today)) {
+            return "Booking dates cannot be in the past.";
+        }
+        if (!selectedStartDate.isBefore(selectedEndDate)) {
+            return "End date must be after the start date.";
+        }
+        return null;
+    }
+
     private void showUnavailableState(@NonNull String reason) {
         currentItem = null;
+        selectedStartDate = null;
+        selectedEndDate = null;
         tvTitle.setText("Item unavailable");
         tvDescription.setText(reason);
         tvPrice.setText(INR_SYMBOL + "0");
@@ -296,18 +473,11 @@ public class ItemDetailFragment extends Fragment {
         vpItemImages.setAdapter(new ImagePagerAdapter(java.util.Collections.singletonList("")));
         tvImageCounter.setVisibility(View.GONE);
         ivOwnerPhoto.setImageResource(android.R.drawable.ic_menu_camera);
+        tvStartDateValue.setText("Select");
+        tvEndDateValue.setText("Select");
+        tvBookingDateHint.setText("Select a start and end date to request this item.");
         btnRequestRental.setEnabled(false);
         btnRequestRental.setText("Unavailable");
-    }
-
-    private void setRequestButtonState(@NonNull Item item) {
-        if (isOwnItem(item)) {
-            btnRequestRental.setEnabled(false);
-            btnRequestRental.setText("Your Listed Item");
-        } else {
-            btnRequestRental.setEnabled(true);
-            btnRequestRental.setText(R.string.btn_request_rental);
-        }
     }
 
     private boolean isOwnItem(@NonNull Item item) {
@@ -322,6 +492,25 @@ public class ItemDetailFragment extends Fragment {
         return value.trim();
     }
 
+    private String resolveOwnerDisplayName() {
+        if (currentItem == null || currentItem.owner == null) {
+            return "Owner";
+        }
+
+        String fullName = currentItem.owner.fullName != null ? currentItem.owner.fullName.trim() : "";
+        if (!fullName.isEmpty()
+                && !"user".equalsIgnoreCase(fullName)
+                && !"student".equalsIgnoreCase(fullName)) {
+            return fullName;
+        }
+
+        String phone = currentItem.owner.phone != null ? currentItem.owner.phone.replaceAll("\\D", "") : "";
+        if (phone.length() >= 4) {
+            return "Owner " + phone.substring(phone.length() - 4);
+        }
+        return fullName.isEmpty() ? "Owner" : fullName;
+    }
+
     private String formatAmount(double amount) {
         if (Math.abs(amount - Math.round(amount)) < 0.01) {
             return INR_SYMBOL + (long) Math.round(amount);
@@ -329,9 +518,11 @@ public class ItemDetailFragment extends Fragment {
         return INR_SYMBOL + String.format(Locale.US, "%.2f", amount);
     }
 
-    private void selectDeliveryOption(View selected, View other) {
-        selected.setSelected(true);
-        other.setSelected(false);
-        selectedDeliveryOption = selected;
+    private String formatDisplayDate(@NonNull LocalDate date) {
+        return DISPLAY_DATE_FORMAT.format(date);
+    }
+
+    private long toPickerMillis(@NonNull LocalDate date) {
+        return date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
     }
 }

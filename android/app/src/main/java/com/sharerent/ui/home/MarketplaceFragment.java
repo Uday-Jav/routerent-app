@@ -154,7 +154,7 @@ public class MarketplaceFragment extends Fragment {
         if (searchQuery != null && !searchQuery.isEmpty()) {
             call = api.searchMarketplaceItems(searchQuery);
         } else {
-            String cat = "All".equals(category) ? null : category;
+            String cat = "All".equals(category) ? null : category.toUpperCase(java.util.Locale.US).replace(" ", "_");
             call = api.getMarketplaceItems(cat);
         }
 

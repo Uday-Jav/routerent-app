@@ -25,18 +25,16 @@ import com.sharerent.R;
 import com.sharerent.ShareRentApp;
 import com.sharerent.data.remote.ApiClient;
 import com.sharerent.data.remote.ShareRentApi;
+import com.sharerent.util.MultipartUploadUtil;
 import com.sharerent.util.SessionManager;
 
-import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.util.Map;
 
 import androidx.navigation.fragment.NavHostFragment;
 import com.sharerent.ui.camera.CameraFragment;
 
-import okhttp3.MediaType;
 import okhttp3.MultipartBody;
-import okhttp3.RequestBody;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -380,32 +378,12 @@ public class VerificationFragment extends Fragment {
     }
 
     private MultipartBody.Part buildPart(String partName, Uri uri, String fallbackFileName, String fallbackType) {
-        try {
-            InputStream is = requireContext().getContentResolver().openInputStream(uri);
-            if (is == null) {
-                return null;
-            }
-
-            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-            byte[] chunk = new byte[8 * 1024];
-            int read;
-            while ((read = is.read(chunk)) != -1) {
-                buffer.write(chunk, 0, read);
-            }
-            is.close();
-
-            String contentType = requireContext().getContentResolver().getType(uri);
-            if (contentType == null || contentType.isEmpty()) {
-                contentType = fallbackType;
-            }
-
-            RequestBody requestBody = RequestBody.create(
-                    buffer.toByteArray(),
-                    MediaType.parse(contentType));
-            return MultipartBody.Part.createFormData(partName, fallbackFileName, requestBody);
-        } catch (Exception e) {
-            return null;
-        }
+        return MultipartUploadUtil.buildFilePart(
+                requireContext(),
+                partName,
+                uri,
+                fallbackFileName,
+                fallbackType);
     }
 
     private long getFileSizeBytes(Uri uri) {
@@ -445,14 +423,10 @@ public class VerificationFragment extends Fragment {
     }
 
     private String extractError(Response<?> response, String fallback) {
-        try {
-            if (response.errorBody() == null) {
-                return fallback;
-            }
-            return response.errorBody().string();
-        } catch (Exception e) {
+        String apiError = ApiClient.getErrorMessage(response);
+        if (apiError == null || apiError.isBlank() || "Unknown error occurred".equals(apiError)) {
             return fallback;
         }
+        return apiError;
     }
 }
-

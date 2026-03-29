@@ -5,18 +5,22 @@ import android.os.Bundle;
 import android.util.Log;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.fragment.app.Fragment;
 import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.NavigationUI;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.firebase.messaging.FirebaseMessaging;
+import com.razorpay.PaymentData;
+import com.razorpay.PaymentResultWithDataListener;
 import com.sharerent.R;
 import com.sharerent.ShareRentApp;
 import com.sharerent.data.remote.ApiClient;
 import com.sharerent.data.remote.ShareRentApi;
 import com.sharerent.databinding.ActivityMainBinding;
 import com.sharerent.ui.auth.LoginActivity;
+import com.sharerent.ui.wallet.WalletFragment;
 import com.sharerent.util.SessionManager;
 
 import java.util.HashMap;
@@ -30,7 +34,7 @@ import retrofit2.Response;
  * MainActivity - hosts the bottom navigation and Navigation Component.
  * Shows Admin tab only for admin users.
  */
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends AppCompatActivity implements PaymentResultWithDataListener {
 
     private static final String TAG = "MainActivity";
     private ActivityMainBinding binding;
@@ -106,5 +110,39 @@ public class MainActivity extends AppCompatActivity {
                 }
             });
         });
+    }
+
+    @Override
+    public void onPaymentSuccess(String razorpayPaymentId, PaymentData paymentData) {
+        WalletFragment walletFragment = findWalletFragment();
+        if (walletFragment != null) {
+            walletFragment.handlePaymentSuccess(razorpayPaymentId, paymentData);
+            return;
+        }
+        Log.w(TAG, "Razorpay success callback received without an active WalletFragment");
+    }
+
+    @Override
+    public void onPaymentError(int code, String response, PaymentData paymentData) {
+        WalletFragment walletFragment = findWalletFragment();
+        if (walletFragment != null) {
+            walletFragment.handlePaymentError(code, response, paymentData);
+            return;
+        }
+        Log.w(TAG, "Razorpay error callback received without an active WalletFragment");
+    }
+
+    private WalletFragment findWalletFragment() {
+        NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()
+                .findFragmentById(R.id.nav_host_fragment);
+        if (navHostFragment == null) {
+            return null;
+        }
+
+        Fragment currentFragment = navHostFragment.getChildFragmentManager().getPrimaryNavigationFragment();
+        if (currentFragment instanceof WalletFragment walletFragment) {
+            return walletFragment;
+        }
+        return null;
     }
 }

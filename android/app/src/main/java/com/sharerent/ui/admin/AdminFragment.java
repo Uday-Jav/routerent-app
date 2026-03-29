@@ -470,18 +470,49 @@ public class AdminFragment extends Fragment {
                     String videoUrl = value(profile.get("aadhaarVideoUrl"), "-");
                     String trust = String.valueOf(numberValue(profile.get("trustLevel")));
 
+                    android.widget.ScrollView scrollView = new android.widget.ScrollView(requireContext());
+                    android.widget.LinearLayout layout = new android.widget.LinearLayout(requireContext());
+                    layout.setOrientation(android.widget.LinearLayout.VERTICAL);
+                    layout.setPadding(50, 20, 50, 20);
+
+                    android.widget.TextView tvDetails = new android.widget.TextView(requireContext());
                     String details = "Phone: " + phone + "\n"
                             + "Email: " + email + "\n"
-                            + "College Email: " + collegeEmail + "\n"
-                            + "Trust Level: " + trust + "\n\n"
-                            + "Aadhaar Photo URL:\n" + photoUrl + "\n\n"
-                            + "Selfie Video URL:\n" + videoUrl;
+                            + "College: " + collegeEmail + "\n"
+                            + "Trust Level: " + trust;
+                    tvDetails.setText(details);
+                    tvDetails.setTextSize(14f);
+                    layout.addView(tvDetails);
+
+                    android.widget.ImageView ivAadhaar = new android.widget.ImageView(requireContext());
+                    ivAadhaar.setLayoutParams(new android.widget.LinearLayout.LayoutParams(
+                            android.view.ViewGroup.LayoutParams.MATCH_PARENT, 500));
+                    ivAadhaar.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+                    ivAadhaar.setPadding(0, 30, 0, 30);
+                    com.bumptech.glide.Glide.with(requireContext())
+                            .load(photoUrl)
+                            .placeholder(android.R.drawable.ic_menu_gallery)
+                            .into(ivAadhaar);
+                    layout.addView(ivAadhaar);
+
+                    android.widget.Button btnVideo = new android.widget.Button(requireContext());
+                    btnVideo.setText("Watch Selfie Video");
+                    btnVideo.setOnClickListener(v -> {
+                        try {
+                            android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(videoUrl));
+                            startActivity(intent);
+                        } catch (Exception e) {
+                            Toast.makeText(requireContext(), "Invalid video URL", Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                    layout.addView(btnVideo);
+                    scrollView.addView(layout);
 
                     new AlertDialog.Builder(requireContext())
                             .setTitle(name)
-                            .setMessage(details)
-                            .setPositiveButton("Approve KYC", (dialog, which) -> approveKyc(position, userId))
-                            .setNeutralButton("Reject KYC", (dialog, which) -> rejectKyc(position, userId))
+                            .setView(scrollView)
+                            .setPositiveButton("Approve", (dialog, which) -> approveKyc(position, userId))
+                            .setNeutralButton("Reject", (dialog, which) -> rejectKyc(position, userId))
                             .setNegativeButton("Close", null)
                             .show();
                 }

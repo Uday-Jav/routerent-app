@@ -49,7 +49,7 @@ public class HomeSearchResultAdapter extends RecyclerView.Adapter<HomeSearchResu
         MarketplaceItem item = items.get(position);
         holder.tvTitle.setText(item.title != null ? item.title : "Untitled");
         holder.tvSubtitle.setText(item.location != null ? item.location : "Nearby");
-        holder.tvPrice.setText("\u20B9" + (int) item.pricePerDay + "/day");
+        holder.tvPrice.setText("\u20B9" + (int) item.pricePerDay);
 
         if (item.imageUrl != null && !item.imageUrl.isEmpty()) {
             Glide.with(holder.itemView)

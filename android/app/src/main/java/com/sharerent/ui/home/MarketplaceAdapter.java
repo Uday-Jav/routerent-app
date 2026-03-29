@@ -46,7 +46,7 @@ public class MarketplaceAdapter extends RecyclerView.Adapter<MarketplaceAdapter.
         MarketplaceItem item = items.get(position);
 
         holder.tvTitle.setText(item.title != null ? item.title : "Untitled");
-        holder.tvPrice.setText("₹" + (int) item.pricePerDay + "/day");
+        holder.tvPrice.setText("₹" + (int) item.pricePerDay);
 
         if (holder.tvOwnerName != null) {
             holder.tvOwnerName.setText(item.ownerName != null ? item.ownerName : "Student");

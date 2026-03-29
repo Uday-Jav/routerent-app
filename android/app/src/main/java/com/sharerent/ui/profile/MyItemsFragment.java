@@ -76,7 +76,11 @@ public class MyItemsFragment extends Fragment {
         binding.rvMyItems.setAdapter(adapter);
 
         binding.fabAddItem.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.navigation_add_item));
-        binding.btnEmptyAction.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.navigation_add_item));
+        android.widget.Button btnEmpty = binding.layoutEmpty.findViewById(R.id.btnEmptyCta);
+        if (btnEmpty != null) {
+            btnEmpty.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.navigation_add_item));
+        }
+
         binding.offlineState.btnOfflineRetry.setOnClickListener(v -> loadMyItems());
 
         loadMyItems();
@@ -215,7 +219,10 @@ public class MyItemsFragment extends Fragment {
     private void showEmptyMessage(String message) {
         hideTransientStates();
         binding.layoutEmpty.setVisibility(View.VISIBLE);
-        binding.tvEmpty.setText(message);
+        android.widget.TextView tvTitle = binding.layoutEmpty.findViewById(R.id.tvEmptyTitle);
+        android.widget.TextView tvSubtitle = binding.layoutEmpty.findViewById(R.id.tvEmptySubtitle);
+        if (tvTitle != null) tvTitle.setText(message);
+        if (tvSubtitle != null) tvSubtitle.setText("");
     }
 
     private void hideTransientStates() {

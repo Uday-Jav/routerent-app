@@ -114,7 +114,7 @@ public class ApiClient {
         logging.redactHeader(HEADER_AUTHORIZATION);
         logging.redactHeader(HEADER_REFRESH_TOKEN);
         logging.redactHeader(HEADER_DEVICE_ID);
-        logging.setLevel(HttpLoggingInterceptor.Level.BASIC);
+        logging.setLevel(HttpLoggingInterceptor.Level.BODY);
         builder.addInterceptor(logging);
     }
 

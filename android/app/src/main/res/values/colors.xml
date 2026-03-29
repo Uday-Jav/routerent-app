@@ -4,13 +4,13 @@
     <color name="primary_accent_dark">#059669</color>
     <color name="accent_secondary">#F97316</color>
 
-    <color name="bg_dark">#F3F8F7</color>
-    <color name="surface_dark">#FFFFFF</color>
-    <color name="surface_dark_elevated">#ECF5F3</color>
+    <color name="bg_dark">#0B1E26</color>
+    <color name="surface_dark">#102A34</color>
+    <color name="surface_dark_elevated">#173643</color>
 
-    <color name="text_primary">#102024</color>
-    <color name="text_secondary">#4E6A73</color>
-    <color name="text_hint">#78909A</color>
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#A0B3B8</color>
+    <color name="text_hint">#83979E</color>
 
     <color name="trust_blue">#0EA5E9</color>
     <color name="accent_amber">#F59E0B</color>
@@ -20,7 +20,7 @@
     <color name="glass_tint">#0D102024</color>
 
     <color name="success">#22C55E</color>
-    <color name="credit_green">#16A34A</color>
+    <color name="credit_green">#22C55E</color>
     <color name="debit_red">#DC2626</color>
 
     <color name="primary_accent_variant">#047857</color>

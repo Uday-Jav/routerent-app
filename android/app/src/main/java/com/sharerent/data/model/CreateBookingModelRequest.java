@@ -2,7 +2,7 @@ package com.sharerent.data.model;
 
 import com.google.gson.annotations.SerializedName;
 
-public class CreateBookingRequest {
+public class CreateBookingModelRequest {
     @SerializedName("itemId")
     public final String itemId;
 
@@ -12,7 +12,7 @@ public class CreateBookingRequest {
     @SerializedName("endDate")
     public final String endDate;
 
-    public CreateBookingRequest(String itemId, String startDate, String endDate) {
+    public CreateBookingModelRequest(String itemId, String startDate, String endDate) {
         this.itemId = itemId;
         this.startDate = startDate;
         this.endDate = endDate;

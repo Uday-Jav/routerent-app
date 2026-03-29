@@ -192,6 +192,10 @@ public class LoginActivity extends AppCompatActivity {
                 navigateToHome();
             }
         });
+
+        // Crucial: These need active observers so the MediatorLiveData pipelines in AuthViewModel can execute!
+        viewModel.getOtpSendResult().observe(this, result -> { /* Trigger handled inside ViewModel via side-effects */ });
+        viewModel.getOtpVerifyResult().observe(this, result -> { /* Trigger handled inside ViewModel via side-effects */ });
     }
 
     private void attemptSendOtp() {
@@ -268,7 +272,8 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void renderOtpStep(@Nullable Boolean showOtpStep) {
-        TransitionManager.beginDelayedTransition(binding.getRoot(), new AutoTransition());
+        android.util.Log.i("LoginActivity", "renderOtpStep: show=" + showOtpStep);
+        // TransitionManager.beginDelayedTransition(binding.getRoot(), new AutoTransition());
         boolean show = Boolean.TRUE.equals(showOtpStep);
         binding.toggleLoginMethod.setVisibility(show ? View.GONE : View.VISIBLE);
         binding.groupContactEntry.setVisibility(show ? View.GONE : View.VISIBLE);

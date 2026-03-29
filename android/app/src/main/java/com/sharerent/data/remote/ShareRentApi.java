@@ -2,12 +2,12 @@ package com.sharerent.data.remote;
 
 import com.sharerent.data.model.AdTemplate;
 import com.sharerent.data.model.AuthResponse;
-import com.sharerent.data.model.Booking;
+import com.sharerent.data.model.BookingModel;
 import com.sharerent.data.model.ChatMessageResponse;
 import com.sharerent.data.model.ChatReceiptResponse;
 import com.sharerent.data.model.ChatRoomResponse;
 import com.sharerent.data.model.ChatSendRequest;
-import com.sharerent.data.model.CreateBookingRequest;
+import com.sharerent.data.model.CreateBookingModelRequest;
 import com.sharerent.data.model.Item;
 import com.sharerent.data.model.OtpSendResponse;
 import com.sharerent.data.model.PaymentOrderResponse;
@@ -17,6 +17,7 @@ import com.sharerent.data.model.User;
 import com.sharerent.data.model.VerifyOtpRequest;
 import com.sharerent.ui.home.MarketplaceItem;
 import okhttp3.MultipartBody;
+import okhttp3.RequestBody;
 import retrofit2.Call;
 import retrofit2.http.Body;
 import retrofit2.http.DELETE;
@@ -94,10 +95,23 @@ public interface ShareRentApi {
     Call<List<Item>> getMyItems();
 
     @POST("api/v1/items/simple")
-    Call<Item> createItem(@Body Map<String, Object> request);
+    Call<Item> createItemSimple(@Body Map<String, Object> request);
+
+    @Multipart
+    @POST("api/v1/items")
+    Call<Item> createItemWithPhotos(
+            @Part("data") RequestBody request,
+            @Part List<MultipartBody.Part> photos);
 
     @PUT("api/v1/items/{id}")
     Call<Item> updateItem(@Path("id") String itemId, @Body Map<String, Object> request);
+
+    @Multipart
+    @PUT("api/v1/items/{id}")
+    Call<Item> updateItemWithPhotos(
+            @Path("id") String itemId,
+            @Part("data") RequestBody request,
+            @Part List<MultipartBody.Part> photos);
 
     @PUT("api/v1/items/{id}/status")
     Call<Item> updateItemStatus(@Path("id") String itemId, @Body Map<String, String> request);
@@ -115,28 +129,28 @@ public interface ShareRentApi {
     Call<List<Map<String, Object>>> getUserReviews(@Path("userId") String userId);
 
     @POST("api/v1/bookings")
-    Call<Booking> createBooking(@Body CreateBookingRequest request);
+    Call<BookingModel> createBooking(@Body CreateBookingModelRequest request);
 
     @POST("api/v1/bookings/{id}/approve")
-    Call<Booking> approveBooking(@Path("id") String bookingId);
+    Call<BookingModel> approveBooking(@Path("id") String bookingId);
 
     @POST("api/v1/bookings/{id}/reject")
-    Call<Booking> rejectBooking(@Path("id") String bookingId, @Body Map<String, String> reason);
+    Call<BookingModel> rejectBooking(@Path("id") String bookingId, @Body Map<String, String> reason);
 
     @POST("api/v1/bookings/{id}/pickup-verify")
-    Call<Booking> verifyPickup(@Path("id") String bookingId, @Body Map<String, String> otp);
+    Call<BookingModel> verifyPickup(@Path("id") String bookingId, @Body Map<String, String> otp);
 
     @POST("api/v1/bookings/{id}/complete")
-    Call<Booking> completeBooking(@Path("id") String id);
+    Call<BookingModel> completeBooking(@Path("id") String id);
 
     @POST("api/v1/bookings/{id}/claim-deposit")
-    Call<Booking> claimDeposit(@Path("id") String id, @Body Map<String, String> body);
+    Call<BookingModel> claimDeposit(@Path("id") String id, @Body Map<String, String> body);
 
     @GET("api/v1/bookings/my")
-    Call<List<Booking>> getMyBookings();
+    Call<List<BookingModel>> getMyBookings();
 
     @GET("api/v1/bookings/owner")
-    Call<List<Booking>> getOwnerBookings();
+    Call<List<BookingModel>> getOwnerBookings();
 
     @POST("api/v1/trips")
     Call<Trip> createTrip(@Body Map<String, Object> request);
@@ -207,6 +221,9 @@ public interface ShareRentApi {
 
     @GET("api/v1/notifications")
     Call<Map<String, Object>> getMyNotifications(@Query("page") int page, @Query("size") int size);
+
+    @GET("api/v1/notifications/unread-count")
+    Call<Map<String, Long>> getUnreadNotificationCount();
 
     @PUT("api/v1/notifications/{id}/read")
     Call<Map<String, String>> markNotificationRead(@Path("id") String notificationId);

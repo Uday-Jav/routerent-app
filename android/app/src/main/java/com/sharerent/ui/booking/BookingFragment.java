@@ -1,5 +1,6 @@
 package com.sharerent.ui.booking;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -11,18 +12,11 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
-
+import com.sharerent.R;
 import com.sharerent.databinding.FragmentBookingBinding;
+import com.sharerent.ui.chat.ChatActivity;
+import com.sharerent.util.SessionManager;
 
-/**
- * BookingFragment — lists the current user's bookings with status badges.
- *
- * Features:
- * - Tabbed: "My Rentals" (renter) / "My Listings" (owner bookings)
- * - Status colour badges: PENDING, APPROVED, ACTIVE, COMPLETED
- * - Action buttons: Approve / Reject / Verify Pickup / Complete
- * - Offline cached fallback via Room
- */
 public class BookingFragment extends Fragment {
 
     private FragmentBookingBinding binding;
@@ -47,18 +41,26 @@ public class BookingFragment extends Fragment {
         setupTabs();
         observeData();
 
-        binding.btnRetry.setOnClickListener(v -> {
-            if (binding.tabLayout.getSelectedTabPosition() == 0)
-                viewModel.loadMyBookings();
-            else
-                viewModel.loadOwnerBookings();
-        });
+        android.widget.Button btnEmpty = binding.layoutEmpty.findViewById(R.id.btnEmptyCta);
+        if (btnEmpty != null) {
+            btnEmpty.setText("Refresh");
+            btnEmpty.setOnClickListener(v -> {
+                if (binding.tabLayout.getSelectedTabPosition() == 0) {
+                    viewModel.loadMyBookings();
+                } else {
+                    viewModel.loadOwnerBookings();
+                }
+            });
+        }
 
         viewModel.loadMyBookings();
     }
 
     private void setupRecycler() {
-        adapter = new BookingAdapter(new BookingAdapter.BookingActions() {
+        SessionManager sessionManager = new SessionManager(requireContext());
+        String currentUserId = sessionManager.getUserId();
+
+        adapter = new BookingAdapter(currentUserId, new BookingAdapter.BookingActions() {
             @Override
             public void onApprove(String bookingId) {
                 viewModel.approveBooking(bookingId);
@@ -83,6 +85,14 @@ public class BookingFragment extends Fragment {
             public void onClaimDeposit(String bookingId) {
                 showClaimDepositDialog(bookingId);
             }
+
+            @Override
+            public void onOpenChat(String bookingId, String otherUserName) {
+                Intent intent = new Intent(requireContext(), ChatActivity.class);
+                intent.putExtra("bookingId", bookingId);
+                intent.putExtra("userName", otherUserName);
+                startActivity(intent);
+            }
         });
 
         binding.rvBookings.setLayoutManager(new LinearLayoutManager(requireContext()));
@@ -94,10 +104,11 @@ public class BookingFragment extends Fragment {
                 .addOnTabSelectedListener(new com.google.android.material.tabs.TabLayout.OnTabSelectedListener() {
                     @Override
                     public void onTabSelected(com.google.android.material.tabs.TabLayout.Tab tab) {
-                        if (tab.getPosition() == 0)
+                        if (tab.getPosition() == 0) {
                             viewModel.loadMyBookings();
-                        else
+                        } else {
                             viewModel.loadOwnerBookings();
+                        }
                     }
 
                     @Override
@@ -113,8 +124,13 @@ public class BookingFragment extends Fragment {
     private void observeData() {
         viewModel.getBookings().observe(getViewLifecycleOwner(), bookings -> {
             adapter.submitList(bookings);
-            if (bookings.isEmpty()) {
+            if (bookings == null || bookings.isEmpty()) {
                 binding.layoutEmpty.setVisibility(View.VISIBLE);
+                android.widget.TextView tvTitle = binding.layoutEmpty.findViewById(R.id.tvEmptyTitle);
+                android.widget.TextView tvSubtitle = binding.layoutEmpty.findViewById(R.id.tvEmptySubtitle);
+                if (tvTitle != null) tvTitle.setText("No bookings found");
+                if (tvSubtitle != null) tvSubtitle.setText("Check back later or explore new items.");
+
                 binding.rvBookings.setVisibility(View.GONE);
             } else {
                 binding.layoutEmpty.setVisibility(View.GONE);
@@ -126,8 +142,17 @@ public class BookingFragment extends Fragment {
                 loading -> binding.progressBar.setVisibility(loading ? View.VISIBLE : View.GONE));
 
         viewModel.getError().observe(getViewLifecycleOwner(), error -> {
-            if (error != null)
+            if (error != null && !error.isBlank()) {
                 Toast.makeText(requireContext(), error, Toast.LENGTH_SHORT).show();
+                viewModel.clearError();
+            }
+        });
+
+        viewModel.getMessage().observe(getViewLifecycleOwner(), message -> {
+            if (message != null && !message.isBlank()) {
+                Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+                viewModel.clearMessage();
+            }
         });
     }
 

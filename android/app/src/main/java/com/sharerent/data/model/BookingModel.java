@@ -2,7 +2,7 @@ package com.sharerent.data.model;
 
 import com.google.gson.annotations.SerializedName;
 
-public class Booking {
+public class BookingModel {
     @SerializedName("id")
     public String id;
     @SerializedName("item")
@@ -23,6 +23,8 @@ public class Booking {
     public String paymentStatus;
     @SerializedName("renterNote")
     public String renterNote;
+    @SerializedName("renter")
+    public User renter;
     @SerializedName("createdAt")
     public String createdAt;
 }

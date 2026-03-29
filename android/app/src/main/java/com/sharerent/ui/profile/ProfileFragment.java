@@ -32,13 +32,12 @@ import com.sharerent.ShareRentApp;
 import com.sharerent.data.remote.ApiClient;
 import com.sharerent.data.remote.ShareRentApi;
 import com.sharerent.ui.auth.LoginActivity;
+import com.sharerent.util.MultipartUploadUtil;
 import com.sharerent.util.NetworkErrorUtil;
 import com.sharerent.util.NetworkMonitor;
 import com.sharerent.util.SessionManager;
 import com.sharerent.util.ThemeManager;
 
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -459,50 +458,38 @@ public class ProfileFragment extends Fragment {
     }
 
     private void uploadPhoto(Uri uri, String name) {
-        try {
-            InputStream inputStream = requireContext().getContentResolver().openInputStream(uri);
-            if (inputStream == null) {
-                restoreSaveState();
-                Toast.makeText(requireContext(), "Failed to read image", Toast.LENGTH_SHORT).show();
-                return;
-            }
-
-            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-            byte[] chunk = new byte[8 * 1024];
-            int read;
-            while ((read = inputStream.read(chunk)) != -1) {
-                buffer.write(chunk, 0, read);
-            }
-            inputStream.close();
-
-            okhttp3.RequestBody requestFile = okhttp3.RequestBody.create(
-                    buffer.toByteArray(), okhttp3.MediaType.parse("image/*"));
-            okhttp3.MultipartBody.Part body = okhttp3.MultipartBody.Part.createFormData("file", "profile.jpg", requestFile);
-
-            api.uploadProfilePhoto(body).enqueue(new Callback<Map<String, String>>() {
-                @Override
-                public void onResponse(Call<Map<String, String>> call, Response<Map<String, String>> response) {
-                    if (response.isSuccessful() && response.body() != null) {
-                        String newUrl = response.body().get("url");
-                        session.setPhoto(newUrl);
-                        currentPhotoUrl = "";
-                        updateProfileFields(name);
-                    } else {
-                        restoreSaveState();
-                        Toast.makeText(requireContext(), "Photo upload failed", Toast.LENGTH_SHORT).show();
-                    }
-                }
-
-                @Override
-                public void onFailure(Call<Map<String, String>> call, Throwable t) {
-                    restoreSaveState();
-                    Toast.makeText(requireContext(), NetworkErrorUtil.toUserMessage(t), Toast.LENGTH_SHORT).show();
-                }
-            });
-        } catch (Exception e) {
+        okhttp3.MultipartBody.Part body = MultipartUploadUtil.buildFilePart(
+                requireContext(),
+                "file",
+                uri,
+                "profile-photo",
+                "image/jpeg");
+        if (body == null) {
             restoreSaveState();
             Toast.makeText(requireContext(), "Failed to read image", Toast.LENGTH_SHORT).show();
+            return;
         }
+
+        api.uploadProfilePhoto(body).enqueue(new Callback<Map<String, String>>() {
+            @Override
+            public void onResponse(Call<Map<String, String>> call, Response<Map<String, String>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    String newUrl = response.body().get("url");
+                    session.setPhoto(newUrl);
+                    currentPhotoUrl = "";
+                    updateProfileFields(name);
+                } else {
+                    restoreSaveState();
+                    Toast.makeText(requireContext(), ApiClient.getErrorMessage(response), Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<Map<String, String>> call, Throwable t) {
+                restoreSaveState();
+                Toast.makeText(requireContext(), NetworkErrorUtil.toUserMessage(t), Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     private void updateProfileFields(String name) {

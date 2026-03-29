@@ -4,6 +4,8 @@ import android.Manifest;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -222,14 +224,25 @@ public class CameraFragment extends Fragment {
                     .prepareRecording(requireContext(), outputOptions)
                     .withAudioEnabled()
                     .start(ContextCompat.getMainExecutor(requireContext()), videoRecordEvent -> {
-                        if (videoRecordEvent instanceof VideoRecordEvent.Finalize) {
+                        if (videoRecordEvent instanceof VideoRecordEvent.Start) {
+                            Toast.makeText(requireContext(), "Recording started. 3 seconds left...", Toast.LENGTH_SHORT).show();
+                            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                                if (recording != null) {
+                                    recording.stop();
+                                    recording = null;
+                                    btnCapture.setBackgroundTintList(ContextCompat.getColorStateList(requireContext(), android.R.color.white));
+                                }
+                            }, 3000);
+                        } else if (videoRecordEvent instanceof VideoRecordEvent.Finalize) {
                             VideoRecordEvent.Finalize finalizeEvent = (VideoRecordEvent.Finalize) videoRecordEvent;
                             if (!finalizeEvent.hasError()) {
                                 Uri savedUri = Uri.fromFile(videoFile);
                                 returnResultAndClose(savedUri);
                             } else {
-                                recording.close();
-                                recording = null;
+                                if (recording != null) {
+                                    recording.close();
+                                    recording = null;
+                                }
                                 btnCapture.setBackgroundTintList(ContextCompat.getColorStateList(requireContext(), android.R.color.white));
                                 Toast.makeText(requireContext(), "Video capture failed", Toast.LENGTH_SHORT).show();
                             }
