@@ -82,7 +82,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Enter your .edu or college email. We'll send a 6-digit OTP to verify."
+                android:text="Enter your .edu or college email. We'll send a 7-digit OTP to verify."
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp"
                 android:lineSpacingExtra="3dp" />
@@ -114,19 +114,19 @@
                     android:id="@+id/etOtp"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Enter 6-digit OTP"
+                    android:hint="Enter 7-digit OTP"
                     android:textColor="@color/text_primary"
                     android:inputType="number"
-                    android:maxLength="6" />
+                    android:maxLength="7" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSendEmailOtp"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:text="Send OTP"
                 style="@style/Widget.RouteRent.Button.Primary"
-                android:layout_marginTop="16dp" />
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="Send OTP" />
         </LinearLayout>
 
         <!-- ═══════════ STEP 2: AADHAAR KYC ═══════════ -->
@@ -185,13 +185,14 @@
                 android:lineSpacingExtra="3dp" />
 
             <!-- Upload Aadhaar -->
+
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnUploadAadhaar"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:text="📄 Upload Aadhaar"
                 style="@style/Widget.RouteRent.Button.Secondary"
-                android:layout_marginTop="16dp" />
+                android:layout_width="match_parent"
+                android:layout_height="74dp"
+                android:layout_marginTop="16dp"
+                android:text="📄 Upload Aadhaar" />
 
             <TextView
                 android:id="@+id/tvAadhaarFileName"
@@ -205,11 +206,11 @@
             <!-- Selfie Capture -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnCaptureSelfie"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:text="📸 Capture Selfie"
                 style="@style/Widget.RouteRent.Button.Secondary"
-                android:layout_marginTop="8dp" />
+                android:layout_width="match_parent"
+                android:layout_height="70dp"
+                android:layout_marginTop="8dp"
+                android:text="📸 Capture Selfie" />
 
             <TextView
                 android:id="@+id/tvSelfieStatus"
@@ -223,11 +224,11 @@
             <!-- Submit KYC -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSubmitKyc"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:text="Submit for Verification"
                 style="@style/Widget.RouteRent.Button.Primary"
-                android:layout_marginTop="16dp" />
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="Submit for Verification" />
 
             <!-- KYC Status Badge -->
             <LinearLayout

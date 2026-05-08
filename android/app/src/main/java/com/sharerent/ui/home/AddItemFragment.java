@@ -22,6 +22,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -29,12 +30,12 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.gson.Gson;
 import com.sharerent.R;
 import com.sharerent.data.model.Item;
-import com.sharerent.data.remote.ApiClient;
-import com.sharerent.data.remote.ShareRentApi;
 import com.sharerent.ui.camera.CameraFragment;
 import com.sharerent.util.MultipartUploadUtil;
+import com.sharerent.util.NavigationHelper;
 import com.sharerent.util.NetworkErrorUtil;
 import com.sharerent.util.NetworkMonitor;
+import com.sharerent.util.UiFeedback;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -44,10 +45,6 @@ import java.util.HashMap;
 import okhttp3.MediaType;
 import okhttp3.MultipartBody;
 import okhttp3.RequestBody;
-import retrofit2.Call;
-import retrofit2.Callback;
-import retrofit2.Response;
-
 public class AddItemFragment extends Fragment {
 
     private static final int MAX_IMAGES = 5;
@@ -55,11 +52,12 @@ public class AddItemFragment extends Fragment {
     private final List<Uri> selectedImages = new ArrayList<>();
 
     private ImageAdapter imageAdapter;
-    private ShareRentApi api;
+    private AddItemViewModel viewModel;
     private String editingItemId;
     private double selectedLat = Double.NaN;
     private double selectedLng = Double.NaN;
     private String selectedAddress = "";
+    private Button submitButton;
 
     private final ActivityResultLauncher<PickVisualMediaRequest> pickMedia = registerForActivityResult(
             new ActivityResultContracts.PickMultipleVisualMedia(MAX_IMAGES),
@@ -94,11 +92,12 @@ public class AddItemFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
             @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_add_item, container, false);
-        api = ApiClient.createService(ShareRentApi.class);
+        viewModel = new ViewModelProvider(this).get(AddItemViewModel.class);
 
         setupImagePicker(view);
         setupCategorySpinner(view);
         setupSubmit(view);
+        observeViewModel(view);
         checkLocationPermissions();
 
         if (editingItemId != null && !editingItemId.trim().isEmpty()) {
@@ -153,7 +152,10 @@ public class AddItemFragment extends Fragment {
             }
             Bundle args = new Bundle();
             args.putString(CameraFragment.KEY_MODE, "photo");
-            NavHostFragment.findNavController(this).navigate(R.id.navigation_camera, args);
+            boolean navigated = NavigationHelper.safeNavigate(this, R.id.navigation_camera, args, "Add item camera");
+            if (!navigated) {
+                UiFeedback.showMessage(this, view, "We couldn't open the camera right now.");
+            }
         });
 
         NavHostFragment.findNavController(this).getCurrentBackStackEntry()
@@ -190,6 +192,7 @@ public class AddItemFragment extends Fragment {
         EditText etDuration = view.findViewById(R.id.etDuration);
         Spinner spinnerCategory = view.findViewById(R.id.spinnerCategory);
         Button btnSubmit = view.findViewById(R.id.btnSubmitRent);
+        submitButton = btnSubmit;
 
         if (editingItemId != null && !editingItemId.trim().isEmpty()) {
             btnSubmit.setText("Save Listing");
@@ -207,12 +210,9 @@ public class AddItemFragment extends Fragment {
             String deposit = etDeposit.getText().toString().trim();
             String duration = etDuration.getText().toString().trim();
 
-            if (name.isEmpty() || price.isEmpty()) {
-                Toast.makeText(requireContext(), "Please fill title and price", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            if (name.length() < 5) {
-                Toast.makeText(requireContext(), "Title must be at least 5 characters", Toast.LENGTH_SHORT).show();
+            String validationError = validateListingForm(name, description, price, deposit, duration);
+            if (validationError != null) {
+                Toast.makeText(requireContext(), validationError, Toast.LENGTH_SHORT).show();
                 return;
             }
 
@@ -223,8 +223,8 @@ public class AddItemFragment extends Fragment {
             request.put("title", name);
             request.put("description", description.isEmpty() ? name : description);
             request.put("category", category);
-            request.put("pricePerDay", price);
-            request.put("depositAmount", deposit.isEmpty() ? "0" : deposit);
+            request.put("pricePerDay", parseAmount(price));
+            request.put("depositAmount", deposit.isEmpty() ? 0 : parseAmount(deposit));
 
             double lat = !Double.isNaN(selectedLat) ? selectedLat : 28.7041;
             double lng = !Double.isNaN(selectedLng) ? selectedLng : 77.1025;
@@ -262,64 +262,47 @@ public class AddItemFragment extends Fragment {
                 request.put("maxDuration", duration);
             }
 
-            btnSubmit.setEnabled(false);
-            btnSubmit.setText(editingItemId != null && !editingItemId.trim().isEmpty() ? "Saving..." : "Creating...");
-
-            Call<Item> submitCall;
-            if (editingItemId != null && !editingItemId.trim().isEmpty()) {
-                if (selectedImages.isEmpty()) {
-                    submitCall = api.updateItem(editingItemId, request);
-                } else {
-                    List<MultipartBody.Part> photoParts = buildSelectedImageParts();
-                    if (photoParts == null) {
-                        resetSubmitButton(btnSubmit);
-                        Toast.makeText(requireContext(), "Could not read one or more selected photos", Toast.LENGTH_LONG).show();
-                        return;
-                    }
-                    submitCall = api.updateItemWithPhotos(editingItemId, buildItemJsonPart(request), photoParts);
-                }
-            } else if (selectedImages.isEmpty()) {
-                submitCall = api.createItemSimple(request);
-            } else {
-                List<MultipartBody.Part> photoParts = buildSelectedImageParts();
+            List<MultipartBody.Part> photoParts = null;
+            if (!selectedImages.isEmpty()) {
+                photoParts = buildSelectedImageParts();
                 if (photoParts == null) {
-                    resetSubmitButton(btnSubmit);
                     Toast.makeText(requireContext(), "Could not read one or more selected photos", Toast.LENGTH_LONG).show();
                     return;
                 }
-                submitCall = api.createItemWithPhotos(buildItemJsonPart(request), photoParts);
             }
 
-            submitCall.enqueue(new Callback<Item>() {
-                @Override
-                public void onResponse(Call<Item> call, Response<Item> response) {
-                    if (getView() == null) {
-                        return;
-                    }
-                    resetSubmitButton(btnSubmit);
+            viewModel.submitListing(editingItemId, request, buildItemJsonPart(request), photoParts);
+        });
+    }
 
-                    if (response.isSuccessful() && response.body() != null) {
-                        String successMessage = editingItemId != null && !editingItemId.trim().isEmpty()
-                                ? "Listing updated successfully!"
-                                : "Item \"" + name + "\" listed successfully!";
-                        Toast.makeText(requireContext(), successMessage, Toast.LENGTH_LONG).show();
-                        if (getActivity() != null) {
-                            getActivity().onBackPressed();
-                        }
-                    } else {
-                        Toast.makeText(requireContext(), ApiClient.getErrorMessage(response), Toast.LENGTH_LONG).show();
-                    }
-                }
+    private void observeViewModel(View view) {
+        viewModel.getSubmitState().observe(getViewLifecycleOwner(), state -> {
+            if (state == null || submitButton == null) {
+                return;
+            }
+            submitButton.setEnabled(!state.submitting);
+            submitButton.setText(state.submitting
+                    ? (isEditing() ? "Saving..." : "Creating...")
+                    : (isEditing() ? "Save Listing" : "List Item"));
 
-                @Override
-                public void onFailure(Call<Item> call, Throwable t) {
-                    if (getView() == null) {
-                        return;
-                    }
-                    resetSubmitButton(btnSubmit);
-                    Toast.makeText(requireContext(), NetworkErrorUtil.toUserMessage(t), Toast.LENGTH_LONG).show();
+            if (state.item != null) {
+                String successMessage = isEditing()
+                        ? "Listing updated successfully!"
+                        : "Item \"" + state.item.title + "\" listed successfully!";
+                Toast.makeText(requireContext(), successMessage, Toast.LENGTH_LONG).show();
+                if (getActivity() != null) {
+                    getActivity().onBackPressed();
                 }
-            });
+            } else if (state.error != null) {
+                Toast.makeText(requireContext(), state.error, Toast.LENGTH_LONG).show();
+            }
+        });
+
+        viewModel.getItem().observe(getViewLifecycleOwner(), item -> bindItemForEdit(view, item));
+        viewModel.getError().observe(getViewLifecycleOwner(), message -> {
+            if (message != null) {
+                Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+            }
         });
     }
 
@@ -353,6 +336,13 @@ public class AddItemFragment extends Fragment {
     }
 
     private void loadItemForEdit(View view) {
+        viewModel.loadItem(editingItemId);
+    }
+
+    private void bindItemForEdit(View view, Item item) {
+        if (view == null || item == null) {
+            return;
+        }
         TextView tvRentTitle = view.findViewById(R.id.tvRentTitle);
         EditText etItemName = view.findViewById(R.id.etItemName);
         EditText etDescription = view.findViewById(R.id.etDescription);
@@ -362,52 +352,77 @@ public class AddItemFragment extends Fragment {
         Spinner spinnerCategory = view.findViewById(R.id.spinnerCategory);
 
         tvRentTitle.setText("Edit Your Listing");
+        etItemName.setText(item.title);
+        etDescription.setText(item.description);
+        if (item.pricePerDay > 0) {
+            etPrice.setText(String.valueOf(item.pricePerDay));
+        }
+        if (item.depositAmount > 0) {
+            etDeposit.setText(String.valueOf(item.depositAmount));
+        }
+        if (item.maxDuration != null) {
+            etDuration.setText(item.maxDuration);
+        }
+        if (item.locationAddress != null) {
+            selectedAddress = item.locationAddress;
+        }
+        if (item.locationLat != 0 || item.locationLng != 0) {
+            selectedLat = item.locationLat;
+            selectedLng = item.locationLng;
+        }
 
-        api.getItem(editingItemId).enqueue(new Callback<Item>() {
-            @Override
-            public void onResponse(Call<Item> call, Response<Item> response) {
-                if (getView() == null || !response.isSuccessful() || response.body() == null) {
-                    return;
-                }
-
-                Item item = response.body();
-                etItemName.setText(item.title);
-                etDescription.setText(item.description);
-                if (item.pricePerDay > 0) {
-                    etPrice.setText(String.valueOf(item.pricePerDay));
-                }
-                if (item.depositAmount > 0) {
-                    etDeposit.setText(String.valueOf(item.depositAmount));
-                }
-                if (item.maxDuration != null) {
-                    etDuration.setText(item.maxDuration);
-                }
-                if (item.locationAddress != null) {
-                    selectedAddress = item.locationAddress;
-                }
-                if (item.locationLat != 0 || item.locationLng != 0) {
-                    selectedLat = item.locationLat;
-                    selectedLng = item.locationLng;
-                }
-
-                String[] categories = (String[]) spinnerCategory.getTag();
-                if (categories != null && item.category != null) {
-                    for (int i = 0; i < categories.length; i++) {
-                        if (categories[i].equalsIgnoreCase(item.category)) {
-                            spinnerCategory.setSelection(i);
-                            break;
-                        }
-                    }
+        String[] categories = (String[]) spinnerCategory.getTag();
+        if (categories != null && item.category != null) {
+            for (int i = 0; i < categories.length; i++) {
+                if (categories[i].equalsIgnoreCase(item.category)) {
+                    spinnerCategory.setSelection(i);
+                    break;
                 }
             }
+        }
+    }
 
-            @Override
-            public void onFailure(Call<Item> call, Throwable t) {
-                if (getView() != null) {
-                    Toast.makeText(requireContext(), NetworkErrorUtil.toUserMessage(t), Toast.LENGTH_SHORT).show();
-                }
+    @Nullable
+    private String validateListingForm(String name, String description, String price, String deposit, String duration) {
+        if (name.isEmpty() || price.isEmpty()) {
+            return "Please fill title and price.";
+        }
+        if (name.length() < 5) {
+            return "Title must be at least 5 characters.";
+        }
+        if (description.length() > 2000) {
+            return "Description is too long.";
+        }
+        Double parsedPrice = parseAmount(price);
+        if (parsedPrice == null || parsedPrice < 1) {
+            return "Price per day must be at least 1.";
+        }
+        if (!deposit.isEmpty()) {
+            Double parsedDeposit = parseAmount(deposit);
+            if (parsedDeposit == null || parsedDeposit < 0) {
+                return "Security deposit cannot be negative.";
             }
-        });
+        }
+        if (duration.length() > 50) {
+            return "Duration should be 50 characters or fewer.";
+        }
+        if (!isEditing() && selectedImages.isEmpty()) {
+            return "Please add at least one clear product photo.";
+        }
+        return null;
+    }
+
+    @Nullable
+    private Double parseAmount(String rawValue) {
+        try {
+            return Double.parseDouble(rawValue);
+        } catch (NumberFormatException ex) {
+            return null;
+        }
+    }
+
+    private boolean isEditing() {
+        return editingItemId != null && !editingItemId.trim().isEmpty();
     }
 
     private class ImageAdapter extends RecyclerView.Adapter<ImageAdapter.VH> {

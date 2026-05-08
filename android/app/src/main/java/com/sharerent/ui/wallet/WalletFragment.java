@@ -141,7 +141,7 @@ public class WalletFragment extends Fragment {
 
         try {
             JSONObject options = new JSONObject();
-            options.put("name", "ShareRent");
+            options.put("name", "RouteRent");
             options.put("description", "Wallet top-up");
             options.put("order_id", order.orderId);
             options.put("currency", order.currency != null ? order.currency : "INR");

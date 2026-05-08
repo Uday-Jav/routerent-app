@@ -72,20 +72,19 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     static class SentViewHolder extends RecyclerView.ViewHolder {
         TextView tvMessage;
         TextView tvTime;
+        TextView tvStatus;
 
         SentViewHolder(@NonNull View itemView) {
             super(itemView);
             tvMessage = itemView.findViewById(R.id.tvMessage);
             tvTime = itemView.findViewById(R.id.tvTime);
+            tvStatus = itemView.findViewById(R.id.tvStatus);
         }
 
         void bind(ChatMessageResponse msg) {
             tvMessage.setText(resolveMessageText(msg));
-            if (msg.createdAt != null && msg.createdAt.length() > 16) {
-                tvTime.setText(msg.createdAt.substring(11, 16));
-            } else {
-                tvTime.setText(msg.createdAt);
-            }
+            tvTime.setText(formatTime(msg.createdAt));
+            tvStatus.setText(resolveStatusText(msg.status));
         }
     }
 
@@ -101,11 +100,7 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
         void bind(ChatMessageResponse msg) {
             tvMessage.setText(resolveMessageText(msg));
-            if (msg.createdAt != null && msg.createdAt.length() > 16) {
-                tvTime.setText(msg.createdAt.substring(11, 16));
-            } else {
-                tvTime.setText(msg.createdAt);
-            }
+            tvTime.setText(formatTime(msg.createdAt));
         }
     }
 
@@ -117,5 +112,31 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             return "Image";
         }
         return "";
+    }
+
+    private static String formatTime(String createdAt) {
+        if (createdAt == null || createdAt.trim().isEmpty()) {
+            return "";
+        }
+        return createdAt.length() > 16 ? createdAt.substring(11, 16) : createdAt;
+    }
+
+    private static String resolveStatusText(String status) {
+        if (status == null || status.trim().isEmpty()) {
+            return "sent";
+        }
+        String normalized = status.trim().toUpperCase();
+        switch (normalized) {
+            case "SENDING":
+                return "sending...";
+            case "FAILED":
+                return "failed";
+            case "READ":
+                return "read";
+            case "DELIVERED":
+                return "delivered";
+            default:
+                return "sent";
+        }
     }
 }

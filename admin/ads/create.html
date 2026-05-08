@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Ad | ShareRent Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar placeholder -->
+        <aside class="sidebar">
+            <div class="logo">
+                <i class="ph-fill ph-rocket-launch"></i>
+                <span>ShareRent</span>
+            </div>
+            <nav>
+                <a href="#" class="active"><i class="ph ph-plus-circle"></i> Create Ad</a>
+                <a href="#"><i class="ph ph-list-bullets"></i> All Ads</a>
+                <a href="#"><i class="ph ph-chart-line-up"></i> Analytics</a>
+                <a href="#"><i class="ph ph-shield-check"></i> Audit Logs</a>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <header class="top-bar">
+                <h1>Create Advertisement</h1>
+                <div class="user-profile">
+                    <span id="admin-name">Admin User</span>
+                    <div class="avatar"></div>
+                </div>
+            </header>
+
+            <div class="split-layout">
+                <!-- Left Pane: Form -->
+                <section class="form-pane glass">
+                    <form id="create-ad-form">
+                        <div class="form-section">
+                            <h3><i class="ph ph-text-aa"></i> Ad Content</h3>
+                            <div class="input-group">
+                                <label for="title">Ad Title</label>
+                                <input type="text" id="title" name="title" maxlength="100" placeholder="e.g. Build your future with AI" required>
+                                <span class="char-count"><span id="title-count">0</span>/100</span>
+                            </div>
+                            <div class="input-group">
+                                <label for="subtitle">Ad Subtitle</label>
+                                <textarea id="subtitle" name="subtitle" maxlength="160" placeholder="e.g. Learn AI in 30 days" rows="2"></textarea>
+                                <span class="char-count"><span id="subtitle-count">0</span>/160</span>
+                            </div>
+                            <div class="input-group">
+                                <label for="ctaText">CTA Button Text</label>
+                                <input type="text" id="ctaText" name="ctaText" maxlength="30" placeholder="e.g. Get Started" required>
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h3><i class="ph ph-link"></i> Destination</h3>
+                            <div class="input-group">
+                                <label for="targetUrl">Target Link (HTTPS)</label>
+                                <input type="url" id="targetUrl" name="targetUrl" placeholder="https://example.com/promo" required>
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h3><i class="ph ph-image"></i> Media & Styling</h3>
+                            <div class="input-group">
+                                <label for="imageUrl">Image URL (Optional)</label>
+                                <input type="url" id="imageUrl" name="imageUrl" placeholder="https://example.com/banner.jpg">
+                            </div>
+                            <div class="row">
+                                <div class="input-group flex-1">
+                                    <label for="priority">Ad Priority (0-100)</label>
+                                    <div class="slider-container">
+                                        <input type="range" id="priority" name="priority" min="0" max="100" value="50">
+                                        <span id="priority-value">50</span>
+                                    </div>
+                                </div>
+                                <div class="input-group">
+                                    <label for="backgroundColor">Background</label>
+                                    <div class="color-picker-wrapper">
+                                        <input type="color" id="backgroundColor" name="backgroundColor" value="#0EA5E9">
+                                        <span id="hex-value">#0EA5E9</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" id="submit-btn" class="btn-primary">
+                                <span class="btn-text">Save Advertisement</span>
+                                <i class="ph ph-check"></i>
+                                <div class="loader hidden"></div>
+                            </button>
+                        </div>
+                    </form>
+                </section>
+
+                <!-- Right Pane: Preview -->
+                <section class="preview-pane">
+                    <div class="sticky-preview">
+                        <div class="preview-header">
+                            <h3>Live Preview</h3>
+                            <span class="badge">Real-time</span>
+                        </div>
+                        <div id="ad-preview-container" class="preview-container">
+                            <!-- Preview card will be injected here -->
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Notifications Container -->
+    <div id="toast-container"></div>
+
+    <script type="module" src="app.js"></script>
+</body>
+</html>

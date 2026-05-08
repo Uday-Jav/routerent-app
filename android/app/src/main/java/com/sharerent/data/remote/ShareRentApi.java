@@ -9,10 +9,17 @@ import com.sharerent.data.model.ChatRoomResponse;
 import com.sharerent.data.model.ChatSendRequest;
 import com.sharerent.data.model.CreateBookingModelRequest;
 import com.sharerent.data.model.Item;
+import com.sharerent.data.model.OrgRequest;
 import com.sharerent.data.model.OtpSendResponse;
 import com.sharerent.data.model.PaymentOrderResponse;
+import com.sharerent.data.model.PricingRecommendation;
+import com.sharerent.data.model.RideClusterResponse;
 import com.sharerent.data.model.SendOtpRequest;
+import com.sharerent.data.model.TripBookingResponse;
+import com.sharerent.data.model.TripRequestPayload;
+import com.sharerent.data.model.TripRequestResponse;
 import com.sharerent.data.model.Trip;
+import com.sharerent.data.model.TrustBreakdown;
 import com.sharerent.data.model.User;
 import com.sharerent.data.model.VerifyOtpRequest;
 import com.sharerent.ui.home.MarketplaceItem;
@@ -47,6 +54,21 @@ public interface ShareRentApi {
     @POST("api/v1/auth/login")
     Call<AuthResponse> loginWithEmail(@Body Map<String, String> body);
 
+    @POST("api/v1/auth/register")
+    Call<AuthResponse> registerWithEmail(@Body Map<String, String> body);
+
+    @POST("api/v1/auth/login/send-otp")
+    Call<OtpSendResponse> sendLoginOtp(@Body Map<String, String> body);
+
+    @POST("api/v1/auth/login/verify-otp")
+    Call<AuthResponse> verifyLoginOtp(@Body Map<String, String> body);
+
+    @POST("api/v1/auth/register/send-otp")
+    Call<OtpSendResponse> sendRegistrationOtp(@Body Map<String, String> body);
+
+    @POST("api/v1/auth/register/verify-otp")
+    Call<AuthResponse> verifyRegistrationOtp(@Body Map<String, String> body);
+
     @POST("api/v1/auth/firebase/phone")
     Call<AuthResponse> firebasePhoneLogin(@Body Map<String, String> body);
 
@@ -66,6 +88,9 @@ public interface ShareRentApi {
 
     @POST("api/v1/auth/forgot-password/verify")
     Call<Map<String, String>> verifyForgotPasswordOtp(@Body Map<String, String> body);
+
+    @POST("api/v1/auth/forgot-password/reset")
+    Call<Map<String, String>> resetForgotPassword(@Body Map<String, String> body);
 
     @GET("api/v1/marketplace/items")
     Call<List<MarketplaceItem>> getMarketplaceItems(@Query("category") String category);
@@ -168,6 +193,45 @@ public interface ShareRentApi {
 
     @DELETE("api/v1/trips/{id}")
     Call<Map<String, String>> cancelTrip(@Path("id") String tripId);
+
+    @POST("api/v1/trip-bookings/trip/{tripId}")
+    Call<TripBookingResponse> requestRide(
+            @Path("tripId") String tripId,
+            @Body Map<String, Object> body);
+
+    @POST("api/v1/trip-bookings/{id}/accept")
+    Call<TripBookingResponse> acceptRide(@Path("id") String bookingId);
+
+    @POST("api/v1/trip-bookings/{id}/reject")
+    Call<TripBookingResponse> rejectRide(
+            @Path("id") String bookingId,
+            @Body Map<String, String> body);
+
+    @GET("api/v1/trip-bookings/my")
+    Call<List<TripBookingResponse>> getMyRideBookings();
+
+    @GET("api/v1/trip-bookings/driver")
+    Call<List<TripBookingResponse>> getDriverRideBookings();
+
+    @GET("api/v1/trip-requests/my")
+    Call<List<TripRequestResponse>> getMyTripRequests();
+
+    @POST("api/v1/trip-requests")
+    Call<TripRequestResponse> createTripRequest(@Body TripRequestPayload request);
+
+    @PUT("api/v1/trip-requests/{requestId}")
+    Call<TripRequestResponse> updateTripRequest(
+            @Path("requestId") String requestId,
+            @Body TripRequestPayload request);
+
+    @DELETE("api/v1/trip-requests/{requestId}")
+    Call<TripRequestResponse> cancelTripRequest(@Path("requestId") String requestId);
+
+    @GET("api/v1/ride-clusters/my")
+    Call<List<RideClusterResponse>> getMyRideClusters();
+
+    @GET("api/v1/ride-clusters/{clusterId}")
+    Call<RideClusterResponse> getRideCluster(@Path("clusterId") String clusterId);
 
     @POST("api/v1/payments/create-order")
     Call<PaymentOrderResponse> createPaymentOrder(@Body Map<String, Object> body);
@@ -303,6 +367,12 @@ public interface ShareRentApi {
     @GET("api/v1/chats/{chatId}")
     Call<ChatRoomResponse> getChat(@Path("chatId") String chatId);
 
+    @GET("api/v1/chats/{chatId}/messages")
+    Call<List<ChatMessageResponse>> getChatMessages(
+            @Path("chatId") String chatId,
+            @Query("before") String before,
+            @Query("size") int size);
+
     @POST("api/v1/chats/{chatId}/messages")
     Call<ChatMessageResponse> sendChatMessage(
             @Path("chatId") String chatId,
@@ -310,4 +380,19 @@ public interface ShareRentApi {
 
     @POST("api/v1/chats/{chatId}/read")
     Call<ChatReceiptResponse> markChatRead(@Path("chatId") String chatId);
+
+    @GET("api/v1/trust/breakdown")
+    Call<TrustBreakdown> getTrustBreakdown();
+
+    @GET("api/org-requests")
+    Call<List<OrgRequest>> getOpenOrgRequests();
+
+    @POST("api/org-requests")
+    Call<OrgRequest> createOrgRequest(@Body OrgRequest body);
+
+    @GET("api/v1/items/{id}/pricing/recommendation")
+    Call<PricingRecommendation> getItemPricingRecommendation(@Path("id") String itemId);
+
+    @GET("api/v1/ride-clusters/{id}/pricing/recommendation")
+    Call<PricingRecommendation> getRideClusterPricingRecommendation(@Path("id") String clusterId);
 }

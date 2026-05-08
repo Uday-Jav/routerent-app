@@ -3,40 +3,88 @@ package com.sharerent.ui.auth;
 import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
+import android.view.View;
+import android.view.animation.AccelerateDecelerateInterpolator;
+import android.widget.ImageView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.sharerent.R;
 import com.sharerent.ShareRentApp;
 import com.sharerent.ui.main.MainActivity;
-import com.sharerent.util.SecurityUtil;
 
-/**
- * SplashActivity — displayed for 2 seconds on launch.
- *
- * Flow:
- * 1. Security checks (root / emulator / tamper) via SecurityUtil.
- * 2. If session is valid → go to MainActivity.
- * 3. Otherwise → go to LoginActivity.
- */
 @SuppressLint("CustomSplashScreen")
 public class SplashActivity extends AppCompatActivity {
 
-    private static final long SPLASH_DELAY_MS = 2000L;
+    private static final long SPLASH_ANIMATION_MS = 1200L;
+    private boolean hasNavigated;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_splash);
+        playSplashAnimation();
+    }
 
-        new Handler(Looper.getMainLooper()).postDelayed(this::navigate, SPLASH_DELAY_MS);
+    private void playSplashAnimation() {
+        ImageView logoView = findViewById(R.id.ivLogo);
+        View appNameView = findViewById(R.id.tvAppName);
+        View taglineView = findViewById(R.id.tvTagline);
+
+        if (logoView == null) {
+            navigate();
+            return;
+        }
+
+        float startOffset = -dpToPx(84);
+        logoView.setAlpha(0f);
+        logoView.setScaleX(0.8f);
+        logoView.setScaleY(0.8f);
+        logoView.setTranslationY(startOffset);
+
+        if (appNameView != null) {
+            appNameView.setAlpha(0f);
+            appNameView.setTranslationY(startOffset);
+            appNameView.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setStartDelay(150L)
+                    .setDuration(700L)
+                    .setInterpolator(new AccelerateDecelerateInterpolator())
+                    .start();
+        }
+        if (taglineView != null) {
+            taglineView.setAlpha(0f);
+            taglineView.setTranslationY(startOffset);
+            taglineView.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setStartDelay(260L)
+                    .setDuration(700L)
+                    .setInterpolator(new AccelerateDecelerateInterpolator())
+                    .start();
+        }
+
+        logoView.animate()
+                .alpha(1f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .translationY(0f)
+                .setDuration(SPLASH_ANIMATION_MS)
+                .setInterpolator(new AccelerateDecelerateInterpolator())
+                .withEndAction(this::navigate)
+                .start();
+    }
+
+    private int dpToPx(int dp) {
+        return Math.round(dp * getResources().getDisplayMetrics().density);
     }
 
     private void navigate() {
-        if (isFinishing())
+        if (hasNavigated || isFinishing()) {
             return;
+        }
+        hasNavigated = true;
 
         boolean loggedIn = ShareRentApp.getInstance()
                 .getSessionManager().isLoggedIn();

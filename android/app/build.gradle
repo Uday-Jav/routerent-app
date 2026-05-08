@@ -5,6 +5,20 @@ plugins {
     id 'com.google.firebase.firebase-perf'
 }
 
+def loadPropertiesFile = { String relativePath ->
+    Properties properties = new Properties()
+    File propertiesFile = rootProject.file(relativePath)
+    if (propertiesFile.exists()) {
+        propertiesFile.withInputStream { stream -> properties.load(stream) }
+    }
+    properties
+}
+
+def localSecrets = loadPropertiesFile("secrets.properties")
+def keystoreProperties = loadPropertiesFile("keystore.properties")
+def googleMapsKey = (localSecrets.getProperty("GOOGLE_MAPS_KEY")
+        ?: System.getenv("GOOGLE_MAPS_KEY")
+        ?: "").toString().trim()
 def localBackendUrl = "http://10.0.2.2:8080"
 def renderBackendUrl = "https://rental-backend-fxa1.onrender.com"
 def backendUrlOverride = (project.findProperty("backendUrl") ?: System.getenv("SHARERENT_BACKEND_URL") ?: "").toString().trim()
@@ -13,6 +27,9 @@ def selectedBackendUrl = backendUrlOverride ? backendUrlOverride : (backendTarge
 def razorpayKeyId = (project.findProperty("razorpayKeyId")
         ?: System.getenv("RAZORPAY_KEY_ID")
         ?: "rzp_test_SWB5ffWXqbFj1d").toString().trim()
+def hasReleaseSigning = ["storeFile", "storePassword", "keyAlias", "keyPassword"].every { key ->
+    keystoreProperties.getProperty(key)?.trim()
+}
 
 android {
     namespace 'com.sharerent'
@@ -33,8 +50,21 @@ android {
         buildConfigField "String", "DEVICE_BASE_URL", "\"${renderBackendUrl}\""
         buildConfigField "String", "BACKEND_URL_OVERRIDE", "\"${backendUrlOverride}\""
         buildConfigField "String", "RAZORPAY_KEY_ID", "\"${razorpayKeyId}\""
-        buildConfigField "String", "GOOGLE_MAPS_KEY", '"AIzaSyAOVYRIgupAurZup5y1PRh8Ismb1A3lLao"'
-        manifestPlaceholders = [GOOGLE_MAPS_KEY: "AIzaSyAOVYRIgupAurZup5y1PRh8Ismb1A3lLao"]
+        buildConfigField "String", "GOOGLE_MAPS_KEY", "\"${googleMapsKey}\""
+        manifestPlaceholders = [GOOGLE_MAPS_KEY: googleMapsKey]
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile rootProject.file(keystoreProperties.getProperty("storeFile"))
+                storePassword keystoreProperties.getProperty("storePassword")
+                keyAlias keystoreProperties.getProperty("keyAlias")
+                keyPassword keystoreProperties.getProperty("keyPassword")
+                v1SigningEnabled true
+                v2SigningEnabled true
+            }
+        }
     }
 
     buildTypes {
@@ -43,6 +73,9 @@ android {
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             buildConfigField "String", "BASE_URL", "\"${renderBackendUrl}\""
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
         }
         debug {
             // Removed applicationIdSuffix ".debug" — Firebase google-services.json
@@ -64,6 +97,10 @@ android {
     }
 }
 
+if (!hasReleaseSigning) {
+    logger.lifecycle("Release signing is not configured. Add android/keystore.properties to build a signed release APK.")
+}
+
 dependencies {
     // AndroidX Core
     implementation 'androidx.appcompat:appcompat:1.7.0'
@@ -71,6 +108,7 @@ dependencies {
     implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
     implementation 'androidx.core:core:1.13.1'
     implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
+    implementation 'androidx.core:core-splashscreen:1.0.1'
 
     // Lifecycle + ViewModel + LiveData (MVVM)
     implementation 'androidx.lifecycle:lifecycle-viewmodel:2.6.2'

@@ -1,8 +1,17 @@
 # Android
 android/app/build/
+android/build/
 android/.gradle/
+android/local.properties
+android/secrets.properties
+android/keystore.properties
+android/keystore/
+*.jks
+*.keystore
 *.iml
 .idea/
+android/.idea/
+.vscode/
 
 # Backend
 backend/target/
@@ -14,7 +23,19 @@ backend/mvnw.cmd
 *.xml
 !android/app/src/main/res/**/*.xml
 !android/app/src/main/AndroidManifest.xml
+*.log
 build_error.log
+build_log*.txt
+build_output*.txt
+build_output*.log
+build_err*.txt
+build_err*.log
+build_success.txt
+final_build_output*.log
+startup_logcat.txt
+.gradle-cache/
+.m2-cache/
+tmp-sentry-meta/
 tmp/
 .gemini/
 brain/

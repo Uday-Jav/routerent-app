@@ -1,3 +1,0 @@
-com.sharerent.test
-style WhiteBackgroundDialogTheme
-style WhiteBackgroundTheme

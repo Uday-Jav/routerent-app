@@ -10,34 +10,25 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.sharerent.analytics.AuthAnalyticsTracker;
 import com.sharerent.data.model.AuthResponse;
-import com.sharerent.data.model.OtpSendResponse;
 import com.sharerent.data.repository.AuthRepository;
 
 /**
- * ViewModel for the login and OTP flow.
+ * ViewModel for direct email/password auth with OTP-based password recovery.
  */
 public class AuthViewModel extends AndroidViewModel {
 
-    public enum LoginMethod {
-        PHONE,
-        EMAIL
+    public enum ScreenMode {
+        LOGIN,
+        REGISTER
     }
 
     private final AuthRepository repository;
     private final AuthAnalyticsTracker analyticsTracker;
-    private final MutableLiveData<LoginMethod> loginMethod = new MutableLiveData<>(LoginMethod.EMAIL);
-    private final MutableLiveData<Boolean> otpStepVisible = new MutableLiveData<>(false);
+    private final MutableLiveData<ScreenMode> screenMode = new MutableLiveData<>(ScreenMode.LOGIN);
     private final MutableLiveData<Boolean> loading = new MutableLiveData<>(false);
     private final MutableLiveData<String> errorMessage = new MutableLiveData<>();
     private final MutableLiveData<Boolean> loginComplete = new MutableLiveData<>(false);
-    private final MutableLiveData<Long> resendAvailableAtMillis = new MutableLiveData<>(0L);
-    private final MutableLiveData<OtpSendResponse> lastOtpResponse = new MutableLiveData<>();
-    private final MediatorLiveData<AuthRepository.Result<OtpSendResponse>> otpSendResult = new MediatorLiveData<>();
-    private final MediatorLiveData<AuthRepository.Result<AuthResponse>> otpVerifyResult = new MediatorLiveData<>();
-
-    private String pendingPhone;
-    private String pendingEmail;
-    private boolean lastOtpRequestWasResend;
+    private final MediatorLiveData<AuthRepository.Result<AuthResponse>> authResult = new MediatorLiveData<>();
 
     public AuthViewModel(@NonNull Application application) {
         super(application);
@@ -45,60 +36,29 @@ public class AuthViewModel extends AndroidViewModel {
         analyticsTracker = new AuthAnalyticsTracker(application);
     }
 
-    public void selectLoginMethod(LoginMethod method) {
-        loginMethod.setValue(method);
+    public void selectScreenMode(ScreenMode mode) {
+        screenMode.setValue(mode);
         errorMessage.setValue(null);
     }
 
-    public void requestOtp(String phone, String email) {
-        requestOtp(phone, email, false);
+    public void requestLoginOtp(String email, String password) {
+        requestLogin(email, password);
     }
 
-    private void requestOtp(String phone, String email, boolean isResend) {
-        pendingPhone = phone;
-        pendingEmail = email;
-        lastOtpRequestWasResend = isResend;
+    public void requestLogin(String email, String password) {
+        loginComplete.setValue(false);
         errorMessage.setValue(null);
-
-        LiveData<AuthRepository.Result<OtpSendResponse>> source = repository.sendOtp(phone, email);
-        otpSendResult.addSource(source, result -> {
-            otpSendResult.setValue(result);
-            handleSendOtpResult(result);
-            if (result.status != AuthRepository.Result.Status.LOADING) {
-                otpSendResult.removeSource(source);
-            }
-        });
+        handleAuth(repository.loginWithEmail(email, password));
     }
 
-    public void resendOtp() {
-        if (pendingPhone == null && pendingEmail == null) {
-            errorMessage.setValue("Start by entering your email or phone number.");
-            return;
-        }
-        requestOtp(pendingPhone, pendingEmail, true);
+    public void requestRegistrationOtp(String fullName, String email, String password) {
+        requestRegistration(fullName, email, password);
     }
 
-    public void verifyOtp(String code) {
-        if (pendingPhone == null && pendingEmail == null) {
-            errorMessage.setValue("Your login session expired. Request a new OTP.");
-            return;
-        }
-
+    public void requestRegistration(String fullName, String email, String password) {
+        loginComplete.setValue(false);
         errorMessage.setValue(null);
-        LiveData<AuthRepository.Result<AuthResponse>> source = repository.verifyOtp(pendingPhone, pendingEmail, code);
-        otpVerifyResult.addSource(source, result -> {
-            otpVerifyResult.setValue(result);
-            handleVerifyOtpResult(result);
-            if (result.status != AuthRepository.Result.Status.LOADING) {
-                otpVerifyResult.removeSource(source);
-            }
-        });
-    }
-
-    public void resetToContactEntry() {
-        otpStepVisible.setValue(false);
-        errorMessage.setValue(null);
-        resendAvailableAtMillis.setValue(0L);
+        handleAuth(repository.registerWithEmail(fullName, email, password));
     }
 
     public void clearError() {
@@ -109,12 +69,8 @@ public class AuthViewModel extends AndroidViewModel {
         repository.logout();
     }
 
-    public LiveData<LoginMethod> getLoginMethod() {
-        return loginMethod;
-    }
-
-    public LiveData<Boolean> getOtpStepVisible() {
-        return otpStepVisible;
+    public LiveData<ScreenMode> getScreenMode() {
+        return screenMode;
     }
 
     public LiveData<Boolean> getLoading() {
@@ -129,58 +85,37 @@ public class AuthViewModel extends AndroidViewModel {
         return loginComplete;
     }
 
-    public LiveData<Long> getResendAvailableAtMillis() {
-        return resendAvailableAtMillis;
+    public LiveData<AuthRepository.Result<AuthResponse>> getAuthResult() {
+        return authResult;
     }
 
-    public LiveData<OtpSendResponse> getLastOtpResponse() {
-        return lastOtpResponse;
+    public LiveData<AuthRepository.Result<java.util.Map<String, String>>> sendForgotPasswordOtp(String email) {
+        return repository.sendForgotPasswordOtp(email);
     }
 
-    public LiveData<AuthRepository.Result<OtpSendResponse>> getOtpSendResult() {
-        return otpSendResult;
+    public LiveData<AuthRepository.Result<java.util.Map<String, String>>> resetForgotPassword(
+            String email,
+            String otp,
+            String newPassword) {
+        return repository.resetForgotPassword(email, otp, newPassword);
     }
 
-    public LiveData<AuthRepository.Result<AuthResponse>> getOtpVerifyResult() {
-        return otpVerifyResult;
-    }
-
-    public boolean isPhoneFlow() {
-        return loginMethod.getValue() == LoginMethod.PHONE;
-    }
-
-    private void handleSendOtpResult(AuthRepository.Result<OtpSendResponse> result) {
-        switch (result.status) {
-            case LOADING -> loading.setValue(true);
-            case SUCCESS -> {
-                loading.setValue(false);
-                otpStepVisible.setValue(true);
-                errorMessage.setValue(null);
-                lastOtpResponse.setValue(result.data);
-                analyticsTracker.trackOtpRequested(
-                        getAnalyticsMethod(),
-                        lastOtpRequestWasResend,
-                        result.data != null ? result.data.channel : null);
-                long resendDelaySeconds = result.data != null ? result.data.resendAfterSeconds : 30L;
-                resendAvailableAtMillis.setValue(System.currentTimeMillis() + (resendDelaySeconds * 1000L));
+    private void handleAuth(LiveData<AuthRepository.Result<AuthResponse>> source) {
+        authResult.addSource(source, result -> {
+            authResult.setValue(result);
+            handleAuthResult(result);
+            if (result.status != AuthRepository.Result.Status.LOADING) {
+                authResult.removeSource(source);
             }
-            case ERROR -> {
-                loading.setValue(false);
-                errorMessage.setValue(result.error);
-                if (result.retryAfterSeconds != null) {
-                    resendAvailableAtMillis.setValue(System.currentTimeMillis() + (result.retryAfterSeconds * 1000L));
-                }
-            }
-        }
+        });
     }
 
-    private void handleVerifyOtpResult(AuthRepository.Result<AuthResponse> result) {
+    private void handleAuthResult(AuthRepository.Result<AuthResponse> result) {
         switch (result.status) {
             case LOADING -> loading.setValue(true);
             case SUCCESS -> {
                 loading.setValue(false);
                 errorMessage.setValue(null);
-                analyticsTracker.trackOtpSuccess(getAnalyticsMethod());
                 analyticsTracker.trackLoginSuccess(
                         getAnalyticsMethod(),
                         result.data != null && result.data.newUser);
@@ -188,17 +123,18 @@ public class AuthViewModel extends AndroidViewModel {
             }
             case ERROR -> {
                 loading.setValue(false);
+                loginComplete.setValue(false);
                 errorMessage.setValue(result.error);
-                analyticsTracker.trackOtpFailure(getAnalyticsMethod(), result.error, result.retryAfterSeconds);
                 analyticsTracker.trackLoginFailure(getAnalyticsMethod(), result.error);
-                if (result.retryAfterSeconds != null) {
-                    resendAvailableAtMillis.setValue(System.currentTimeMillis() + (result.retryAfterSeconds * 1000L));
-                }
             }
         }
     }
 
     private String getAnalyticsMethod() {
-        return isPhoneFlow() ? "phone" : "email";
+        ScreenMode currentMode = screenMode.getValue();
+        if (currentMode == ScreenMode.REGISTER) {
+            return "register_email_password";
+        }
+        return "login_email_password";
     }
 }

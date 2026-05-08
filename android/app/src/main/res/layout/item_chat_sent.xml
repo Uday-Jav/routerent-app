@@ -33,5 +33,15 @@
             android:text="12:00"
             android:textColor="#B3FFFFFF"
             android:textSize="10sp" />
+
+        <TextView
+            android:id="@+id/tvStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:layout_marginTop="1dp"
+            android:text="sent"
+            android:textColor="#B3FFFFFF"
+            android:textSize="10sp" />
     </LinearLayout>
 </LinearLayout>

@@ -14,7 +14,6 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.navigation.Navigation;
 
 import com.bumptech.glide.Glide;
 import com.google.android.material.button.MaterialButton;
@@ -25,6 +24,10 @@ import com.sharerent.data.model.CreateBookingModelRequest;
 import com.sharerent.data.model.Item;
 import com.sharerent.data.remote.ApiClient;
 import com.sharerent.data.remote.ShareRentApi;
+import com.sharerent.util.ActivityLauncher;
+import com.sharerent.util.NavigationHelper;
+import com.sharerent.util.NetworkErrorUtil;
+import com.sharerent.util.UiFeedback;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -151,9 +154,9 @@ public class ItemDetailFragment extends Fragment {
             if (currentItem != null && currentItem.owner != null && currentItem.owner.phone != null) {
                 Intent intent = new Intent(Intent.ACTION_DIAL);
                 intent.setData(Uri.parse("tel:" + currentItem.owner.phone));
-                startActivity(intent);
+                ActivityLauncher.safeStartActivity(this, intent, "Item detail -> call owner", "We couldn't open the dialer right now.");
             } else {
-                Toast.makeText(requireContext(), "Phone number not available", Toast.LENGTH_SHORT).show();
+                UiFeedback.showMessage(this, view, "Phone number not available yet.");
             }
         });
 
@@ -297,11 +300,14 @@ public class ItemDetailFragment extends Fragment {
                 }
 
                 if (response.isSuccessful()) {
-                    Toast.makeText(requireContext(), "Rental request sent successfully!", Toast.LENGTH_LONG).show();
-                    Navigation.findNavController(requireView()).navigate(R.id.navigation_booking);
+                    UiFeedback.showMessage(ItemDetailFragment.this, getView(), "Rental request sent successfully!");
+                    boolean navigated = NavigationHelper.safeNavigate(ItemDetailFragment.this, R.id.navigation_booking, null, "Item detail booking success");
+                    if (!navigated) {
+                        UiFeedback.showMessage(ItemDetailFragment.this, getView(), "Your request was sent. Open Bookings to track it.");
+                    }
                 } else {
                     updateRequestButtonState(currentItem);
-                    Toast.makeText(requireContext(), ApiClient.getErrorMessage(response), Toast.LENGTH_SHORT).show();
+                    UiFeedback.showMessage(ItemDetailFragment.this, getView(), ApiClient.getErrorMessage(response));
                 }
             }
 
@@ -311,7 +317,8 @@ public class ItemDetailFragment extends Fragment {
                     return;
                 }
                 updateRequestButtonState(currentItem);
-                Toast.makeText(requireContext(), "Network error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+                UiFeedback.showRetry(ItemDetailFragment.this, getView(), NetworkErrorUtil.toUserMessage(t),
+                        () -> createBookingRequest(startDate, endDate));
             }
         });
     }
@@ -358,14 +365,15 @@ public class ItemDetailFragment extends Fragment {
 
                 Intent intent = new Intent(requireContext(), com.sharerent.ui.chat.ChatActivity.class);
                 intent.putExtra("bookingId", matchingBooking.id);
+                intent.putExtra("bookingType", "RENTAL");
                 intent.putExtra("userName", resolveOwnerDisplayName());
-                startActivity(intent);
+                ActivityLauncher.safeStartActivity(ItemDetailFragment.this, intent, "Item detail -> chat owner", "We couldn't open chat right now.");
             }
 
             @Override
             public void onFailure(Call<java.util.List<BookingModel>> call, Throwable t) {
                 if (getView() != null) {
-                    Toast.makeText(requireContext(), "Network error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+                    UiFeedback.showRetry(ItemDetailFragment.this, getView(), NetworkErrorUtil.toUserMessage(t), ItemDetailFragment.this::openExistingChatForItem);
                 }
             }
         });

@@ -30,6 +30,12 @@ public class Item {
     public double rating;
     @SerializedName("ratingCount")
     public int ratingCount;
+    @SerializedName("isDynamicPricingEnabled")
+    public Boolean isDynamicPricingEnabled;
+    @SerializedName("lastRecommendedPrice")
+    public Double lastRecommendedPrice;
+    @SerializedName("lastPricingMultiplier")
+    public Double lastPricingMultiplier;
     @SerializedName("photoUrls")
     public List<String> photoUrls;
     @SerializedName("helmetRequired")

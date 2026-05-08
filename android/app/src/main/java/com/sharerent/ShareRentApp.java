@@ -3,6 +3,7 @@ package com.sharerent;
 import android.app.Application;
 import android.util.Log;
 import com.google.android.libraries.places.api.Places;
+import com.sharerent.util.AnalyticsHelper;
 import com.sharerent.util.NetworkMonitor;
 import com.sharerent.util.SecurityUtil;
 import com.sharerent.util.SessionManager;
@@ -17,6 +18,7 @@ public class ShareRentApp extends Application {
     private static final String TAG = "ShareRentApp";
     private static ShareRentApp instance;
     private SessionManager sessionManager;
+    private Thread.UncaughtExceptionHandler defaultExceptionHandler;
 
     @Override
     public void onCreate() {
@@ -30,9 +32,10 @@ public class ShareRentApp extends Application {
         ThemeManager.init(this);
 
         // ── Initialise singletons ──────────────────────────────────
-        com.sharerent.util.AnalyticsHelper.init(this);
+        AnalyticsHelper.init(this);
         sessionManager = new SessionManager(this);
         NetworkMonitor.getInstance(this);
+        installCrashLoggingHandler();
 
         // ── Initialise Google Places SDK ───────────────────────────
         if (!Places.isInitialized()) {
@@ -76,5 +79,21 @@ public class ShareRentApp extends Application {
 
     public SessionManager getSessionManager() {
         return sessionManager;
+    }
+
+    private void installCrashLoggingHandler() {
+        defaultExceptionHandler = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
+            Log.e(TAG, "Uncaught exception on thread " + thread.getName(), throwable);
+            try {
+                AnalyticsHelper.getInstance().recordException(throwable);
+            } catch (IllegalStateException ignored) {
+                Log.w(TAG, "AnalyticsHelper unavailable while recording uncaught exception.");
+            }
+
+            if (defaultExceptionHandler != null) {
+                defaultExceptionHandler.uncaughtException(thread, throwable);
+            }
+        });
     }
 }

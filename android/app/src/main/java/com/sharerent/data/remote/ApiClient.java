@@ -280,11 +280,13 @@ public class ApiClient {
             try {
                 Response response = chain.proceed(request);
                 if (!response.isSuccessful() && response.code() >= 400) {
+                    Log.w(TAG, "API failure " + request.method() + " " + request.url().encodedPath() + " -> " + response.code());
                     com.sharerent.util.AnalyticsHelper.getInstance()
                             .logApiFailure(request.url().encodedPath(), response.code(), null);
                 }
                 return response;
             } catch (IOException e) {
+                Log.e(TAG, "API transport failure for " + request.method() + " " + request.url().encodedPath(), e);
                 com.sharerent.util.AnalyticsHelper.getInstance().recordException(e);
                 throw e;
             }
@@ -350,22 +352,40 @@ public class ApiClient {
     }
 
     public static String getErrorMessage(retrofit2.Response<?> response) {
+        int code = response != null ? response.code() : 0;
         try {
             if (response.errorBody() != null) {
                 String errorStr = response.errorBody().string();
-                com.google.gson.JsonObject json = com.google.gson.JsonParser.parseString(errorStr).getAsJsonObject();
-                if (json.has("fieldErrors") && json.get("fieldErrors").isJsonObject()) {
-                    com.google.gson.JsonObject fieldErrors = json.getAsJsonObject("fieldErrors");
-                    for (java.util.Map.Entry<String, com.google.gson.JsonElement> entry : fieldErrors.entrySet()) {
-                        return entry.getValue().getAsString();
+                String trimmed = errorStr != null ? errorStr.trim() : "";
+                if (!trimmed.isEmpty()) {
+                    if (trimmed.startsWith("{")) {
+                        com.google.gson.JsonObject json = com.google.gson.JsonParser.parseString(trimmed).getAsJsonObject();
+                        if (json.has("fieldErrors") && json.get("fieldErrors").isJsonObject()) {
+                            com.google.gson.JsonObject fieldErrors = json.getAsJsonObject("fieldErrors");
+                            for (java.util.Map.Entry<String, com.google.gson.JsonElement> entry : fieldErrors.entrySet()) {
+                                return entry.getValue().getAsString();
+                            }
+                        }
+                        if (json.has("message")) {
+                            return json.get("message").getAsString();
+                        }
                     }
-                }
-                if (json.has("message")) {
-                    return json.get("message").getAsString();
+
+                    String lowered = trimmed.toLowerCase(java.util.Locale.US);
+                    if (!lowered.startsWith("<!doctype html") && !lowered.startsWith("<html")) {
+                        return trimmed.length() > 180 ? trimmed.substring(0, 180).trim() : trimmed;
+                    }
                 }
             }
         } catch (Exception e) {
             // fallback
+        }
+
+        if (code == 502 || code == 503 || code == 504) {
+            return "Backend is unavailable right now (HTTP " + code + "). Check the Render deployment and startup logs.";
+        }
+        if (code >= 400) {
+            return "Request failed (HTTP " + code + ").";
         }
         return "Unknown error occurred";
     }

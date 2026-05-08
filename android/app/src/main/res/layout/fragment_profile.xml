@@ -79,17 +79,6 @@
                     app:tint="@color/text_secondary" />
             </LinearLayout>
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnSaveProfile"
-                android:layout_width="220dp"
-                android:layout_height="wrap_content"
-                android:text="Save Changes"
-                android:layout_marginTop="8dp"
-                android:enabled="false"
-                style="@style/Widget.RouteRent.Button.Primary"
-                android:textColor="@color/bg_dark"
-                app:rippleColor="#2200E676" />
-
             <!-- Verified Badge Row -->
             <LinearLayout
                 android:layout_width="wrap_content"
@@ -366,6 +355,17 @@
                     android:textSize="16sp"
                     android:textStyle="bold" />
             </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSaveProfile"
+                style="@style/Widget.RouteRent.Button.Primary"
+                android:layout_width="220dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:enabled="false"
+                android:text="Save Changes"
+                android:textColor="@color/bg_dark"
+                app:rippleColor="#2200E676" />
         </LinearLayout>
 
         <!-- ═══════════ TRUST STATS ═══════════ -->

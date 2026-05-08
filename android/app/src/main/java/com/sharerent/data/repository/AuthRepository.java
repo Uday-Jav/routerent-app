@@ -14,12 +14,15 @@ import com.sharerent.data.remote.ShareRentApi;
 import com.sharerent.util.NetworkErrorUtil;
 import com.sharerent.util.SessionManager;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
 /**
- * Repository for OTP-based backend authentication.
+ * Repository for backend authentication and password recovery.
  */
 public class AuthRepository {
 
@@ -86,12 +89,127 @@ public class AuthRepository {
         return result;
     }
 
+    public LiveData<Result<AuthResponse>> loginWithEmail(String email, String password) {
+        Map<String, String> body = new HashMap<>();
+        body.put("email", email);
+        body.put("password", password);
+        return enqueueAuth(api.loginWithEmail(body), email);
+    }
+
+    public LiveData<Result<AuthResponse>> registerWithEmail(String fullName, String email, String password) {
+        Map<String, String> body = new HashMap<>();
+        body.put("fullName", fullName);
+        body.put("email", email);
+        body.put("password", password);
+        return enqueueAuth(api.registerWithEmail(body), email);
+    }
+
+    public LiveData<Result<OtpSendResponse>> sendLoginOtp(String email, String password) {
+        Map<String, String> body = new HashMap<>();
+        body.put("email", email);
+        body.put("password", password);
+        return enqueue(api.sendLoginOtp(body));
+    }
+
+    public LiveData<Result<AuthResponse>> verifyLoginOtp(String email, String password, String code) {
+        Map<String, String> body = new HashMap<>();
+        body.put("email", email);
+        body.put("password", password);
+        body.put("otp", code);
+        return enqueueAuth(api.verifyLoginOtp(body), email);
+    }
+
+    public LiveData<Result<OtpSendResponse>> sendRegistrationOtp(String fullName, String email, String password) {
+        Map<String, String> body = new HashMap<>();
+        body.put("fullName", fullName);
+        body.put("email", email);
+        body.put("password", password);
+        return enqueue(api.sendRegistrationOtp(body));
+    }
+
+    public LiveData<Result<AuthResponse>> verifyRegistrationOtp(String fullName, String email, String password, String code) {
+        Map<String, String> body = new HashMap<>();
+        body.put("fullName", fullName);
+        body.put("email", email);
+        body.put("password", password);
+        body.put("otp", code);
+        return enqueueAuth(api.verifyRegistrationOtp(body), email);
+    }
+
+    public LiveData<Result<Map<String, String>>> sendForgotPasswordOtp(String email) {
+        Map<String, String> body = new HashMap<>();
+        body.put("email", email);
+        return enqueue(api.sendForgotPasswordOtp(body));
+    }
+
+    public LiveData<Result<Map<String, String>>> resetForgotPassword(String email, String otp, String newPassword) {
+        Map<String, String> body = new HashMap<>();
+        body.put("email", email);
+        body.put("otp", otp);
+        body.put("newPassword", newPassword);
+        return enqueue(api.resetForgotPassword(body));
+    }
+
     public void logout() {
         sessionManager.clearSession();
     }
 
     private void persistSession(AuthResponse auth, String fallbackIdentifier) {
         sessionManager.saveAuthSession(auth, fallbackIdentifier);
+    }
+
+    private <T> LiveData<Result<T>> enqueue(Call<T> call) {
+        MutableLiveData<Result<T>> result = new MutableLiveData<>();
+        result.setValue(Result.loading());
+
+        call.enqueue(new Callback<T>() {
+            @Override
+            public void onResponse(Call<T> call, Response<T> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    result.postValue(Result.success(response.body()));
+                    return;
+                }
+
+                String message = ApiClient.getErrorMessage(response);
+                Integer retryAfterSeconds = ApiClient.getRetryAfterSeconds(response);
+                result.postValue(Result.error(message, retryAfterSeconds));
+            }
+
+            @Override
+            public void onFailure(Call<T> call, Throwable t) {
+                result.postValue(Result.error(NetworkErrorUtil.toUserMessage(t)));
+            }
+        });
+
+        return result;
+    }
+
+    private LiveData<Result<AuthResponse>> enqueueAuth(Call<AuthResponse> call, String fallbackIdentifier) {
+        MutableLiveData<Result<AuthResponse>> result = new MutableLiveData<>();
+        result.setValue(Result.loading());
+
+        call.enqueue(new Callback<AuthResponse>() {
+            @Override
+            public void onResponse(Call<AuthResponse> call, Response<AuthResponse> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    AuthResponse auth = response.body();
+                    persistSession(auth, fallbackIdentifier);
+                    result.postValue(Result.success(auth));
+                    return;
+                }
+
+                String message = ApiClient.getErrorMessage(response);
+                Integer retryAfterSeconds = ApiClient.getRetryAfterSeconds(response);
+                result.postValue(Result.error(message, retryAfterSeconds));
+            }
+
+            @Override
+            public void onFailure(Call<AuthResponse> call, Throwable t) {
+                result.postValue(Result.error(NetworkErrorUtil.toUserMessage(t)));
+            }
+        });
+
+        return result;
     }
 
     public static class Result<T> {

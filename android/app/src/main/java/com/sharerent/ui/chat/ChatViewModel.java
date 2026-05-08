@@ -5,51 +5,60 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.sharerent.data.model.ChatMessageResponse;
-import com.sharerent.data.model.ChatReceiptResponse;
 import com.sharerent.data.model.ChatRoomResponse;
-import com.sharerent.data.model.ChatSendRequest;
-import com.sharerent.data.remote.ApiClient;
-import com.sharerent.data.remote.ShareRentApi;
+import com.sharerent.data.repository.ChatRepository;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
-
-import retrofit2.Call;
-import retrofit2.Callback;
-import retrofit2.Response;
+import java.util.Set;
 
 public class ChatViewModel extends ViewModel {
     private static final String DEFAULT_BOOKING_TYPE = "RENTAL";
+    private static final int PAGE_SIZE = 40;
+    private static final String STATUS_SENDING = "SENDING";
+    private static final String STATUS_FAILED = "FAILED";
 
     private final MutableLiveData<List<ChatMessageResponse>> messages =
             new MutableLiveData<>(Collections.emptyList());
     private final MutableLiveData<ChatRoomResponse> chatRoom = new MutableLiveData<>();
     private final MutableLiveData<String> error = new MutableLiveData<>();
+    private final MutableLiveData<String> connectionStatus = new MutableLiveData<>("");
     private final MutableLiveData<Boolean> loading = new MutableLiveData<>(false);
-    private final ShareRentApi api = ApiClient.createService(ShareRentApi.class);
+    private final MutableLiveData<Boolean> loadingOlder = new MutableLiveData<>(false);
+    private final MutableLiveData<Boolean> canLoadOlder = new MutableLiveData<>(false);
+    private final ChatRepository repository = new ChatRepository();
 
     private String activeBookingId;
     private String activeChatId;
     private String activeBookingType = DEFAULT_BOOKING_TYPE;
+    private String currentUserId;
+    private boolean opening;
+    private boolean refreshing;
 
     public void openChat(String bookingId, String chatId) {
+        openChat(bookingId, chatId, DEFAULT_BOOKING_TYPE);
+    }
+
+    public void openChat(String bookingId, String chatId, String bookingType) {
         activeBookingId = normalize(bookingId);
         activeChatId = normalize(chatId);
-        activeBookingType = DEFAULT_BOOKING_TYPE;
-        refreshChat();
+        activeBookingType = normalizeBookingType(bookingType);
+        loadChat(false, true);
+    }
+
+    public void setCurrentUserId(String currentUserId) {
+        this.currentUserId = normalize(currentUserId);
     }
 
     public void refreshChat() {
-        if (activeChatId != null) {
-            loadChatById(activeChatId);
-            return;
-        }
-        if (activeBookingId != null) {
-            loadChatByBooking(activeBookingId, activeBookingType);
-            return;
-        }
-        error.setValue("A booking is required to open chat");
+        loadChat(false, false);
+    }
+
+    public void pollForUpdates() {
+        loadChat(true, false);
     }
 
     public LiveData<List<ChatMessageResponse>> getMessages() {
@@ -64,8 +73,20 @@ public class ChatViewModel extends ViewModel {
         return error;
     }
 
+    public LiveData<String> getConnectionStatus() {
+        return connectionStatus;
+    }
+
     public LiveData<Boolean> isLoading() {
         return loading;
+    }
+
+    public LiveData<Boolean> isLoadingOlder() {
+        return loadingOlder;
+    }
+
+    public LiveData<Boolean> canLoadOlder() {
+        return canLoadOlder;
     }
 
     public void sendMessage(String text) {
@@ -84,81 +105,118 @@ public class ChatViewModel extends ViewModel {
             return;
         }
 
-        api.sendChatMessage(activeChatId, new ChatSendRequest(messageText))
-                .enqueue(new Callback<ChatMessageResponse>() {
-                    @Override
-                    public void onResponse(Call<ChatMessageResponse> call, Response<ChatMessageResponse> response) {
-                        if (response.isSuccessful() && response.body() != null) {
-                            appendMessage(response.body());
-                        } else {
-                            error.setValue(buildApiError("Failed to send message", response));
-                        }
-                    }
+        ChatMessageResponse pendingMessage = buildPendingMessage(messageText);
+        appendMessage(pendingMessage);
 
-                    @Override
-                    public void onFailure(Call<ChatMessageResponse> call, Throwable t) {
-                        error.setValue(buildNetworkError("Failed to send message", t));
-                    }
-                });
-    }
-
-    private void loadChatByBooking(String bookingId, String bookingType) {
-        loading.setValue(true);
-        api.getChatByBooking(bookingId, bookingType).enqueue(new Callback<ChatRoomResponse>() {
+        repository.sendMessage(activeChatId, messageText, new ChatRepository.ResultCallback<>() {
             @Override
-            public void onResponse(Call<ChatRoomResponse> call, Response<ChatRoomResponse> response) {
-                loading.setValue(false);
-                if (response.isSuccessful() && response.body() != null) {
-                    updateRoom(response.body(), true);
-                } else {
-                    error.setValue(buildApiError("Failed to load chat", response));
-                }
+            public void onSuccess(ChatMessageResponse data) {
+                replaceMessage(pendingMessage.id, data);
+                connectionStatus.setValue("");
             }
 
             @Override
-            public void onFailure(Call<ChatRoomResponse> call, Throwable t) {
-                loading.setValue(false);
-                error.setValue(buildNetworkError("Failed to load chat", t));
+            public void onError(String message) {
+                markMessageFailed(pendingMessage.id);
+                error.setValue(message);
             }
         });
     }
 
-    private void loadChatById(String chatId) {
-        loading.setValue(true);
-        api.getChat(chatId).enqueue(new Callback<ChatRoomResponse>() {
+    public void loadOlderMessages() {
+        if (activeChatId == null || Boolean.TRUE.equals(loadingOlder.getValue())
+                || !Boolean.TRUE.equals(canLoadOlder.getValue())) {
+            return;
+        }
+
+        String before = oldestServerMessageTimestamp();
+        if (before == null) {
+            canLoadOlder.setValue(false);
+            return;
+        }
+
+        loadingOlder.setValue(true);
+        repository.getMessages(activeChatId, before, PAGE_SIZE, new ChatRepository.ResultCallback<>() {
             @Override
-            public void onResponse(Call<ChatRoomResponse> call, Response<ChatRoomResponse> response) {
-                loading.setValue(false);
-                if (response.isSuccessful() && response.body() != null) {
-                    updateRoom(response.body(), true);
-                } else {
-                    error.setValue(buildApiError("Failed to refresh chat", response));
-                }
+            public void onSuccess(List<ChatMessageResponse> data) {
+                loadingOlder.setValue(false);
+                canLoadOlder.setValue(data != null && data.size() >= PAGE_SIZE);
+                mergeOlderMessages(data);
             }
 
             @Override
-            public void onFailure(Call<ChatRoomResponse> call, Throwable t) {
-                loading.setValue(false);
-                error.setValue(buildNetworkError("Failed to refresh chat", t));
+            public void onError(String message) {
+                loadingOlder.setValue(false);
+                error.setValue(message);
             }
         });
+    }
+
+    private void loadChat(boolean silent, boolean forceInitialLoading) {
+        if (refreshing || opening) {
+            return;
+        }
+        if (activeChatId == null && activeBookingId == null) {
+            if (!silent) {
+                error.setValue("A booking is required to open chat");
+            }
+            return;
+        }
+
+        refreshing = true;
+        boolean initialLoad = forceInitialLoading || chatRoom.getValue() == null;
+        if (initialLoad) {
+            opening = true;
+            loading.setValue(true);
+        }
+
+        ChatRepository.ResultCallback<ChatRoomResponse> callback = new ChatRepository.ResultCallback<>() {
+            @Override
+            public void onSuccess(ChatRoomResponse data) {
+                refreshing = false;
+                opening = false;
+                loading.setValue(false);
+                connectionStatus.setValue("");
+                updateRoom(data, true);
+            }
+
+            @Override
+            public void onError(String message) {
+                refreshing = false;
+                opening = false;
+                loading.setValue(false);
+                connectionStatus.setValue("Reconnecting...");
+                if (!silent) {
+                    error.setValue(message);
+                }
+            }
+        };
+
+        if (activeChatId != null) {
+            repository.getChat(activeChatId, callback);
+        } else {
+            repository.getChatByBooking(activeBookingId, activeBookingType, callback);
+        }
     }
 
     private void updateRoom(ChatRoomResponse room, boolean markRead) {
         activeChatId = normalize(room.id);
         activeBookingId = normalize(room.bookingId);
+        activeBookingType = normalizeBookingType(room.bookingType);
         chatRoom.setValue(room);
-        messages.setValue(copyMessages(room.messages));
+        List<ChatMessageResponse> mergedMessages = mergeServerMessages(room.messages);
+        messages.setValue(mergedMessages);
+        canLoadOlder.setValue(room.messages != null && room.messages.size() >= PAGE_SIZE);
 
         if (markRead && room.unreadCount > 0 && activeChatId != null) {
-            api.markChatRead(activeChatId).enqueue(new Callback<ChatReceiptResponse>() {
+            repository.markChatRead(activeChatId, new ChatRepository.ResultCallback<com.sharerent.data.model.ChatReceiptResponse>() {
                 @Override
-                public void onResponse(Call<ChatReceiptResponse> call, Response<ChatReceiptResponse> response) {
+                public void onSuccess(com.sharerent.data.model.ChatReceiptResponse data) {
                     // Read receipts are not rendered in the current UI.
                 }
 
                 @Override
-                public void onFailure(Call<ChatReceiptResponse> call, Throwable t) {
+                public void onError(String message) {
                     // Ignore read receipt failures to keep chat usable.
                 }
             });
@@ -181,30 +239,143 @@ public class ChatViewModel extends ViewModel {
         }
     }
 
-    private List<ChatMessageResponse> copyMessages(List<ChatMessageResponse> source) {
+    private void replaceMessage(String localId, ChatMessageResponse sentMessage) {
+        if (sentMessage == null) {
+            markMessageFailed(localId);
+            return;
+        }
+        List<ChatMessageResponse> currentMessages = messages.getValue();
+        List<ChatMessageResponse> updatedMessages = currentMessages == null
+                ? new ArrayList<>()
+                : new ArrayList<>(currentMessages);
+        boolean replaced = false;
+        for (int i = 0; i < updatedMessages.size(); i++) {
+            ChatMessageResponse message = updatedMessages.get(i);
+            if (message != null && localId.equals(message.id)) {
+                updatedMessages.set(i, sentMessage);
+                replaced = true;
+                break;
+            }
+        }
+        if (!replaced) {
+            updatedMessages.add(sentMessage);
+        }
+        messages.setValue(sortAndDedupe(updatedMessages));
+        syncRoomMessages();
+    }
+
+    private void markMessageFailed(String localId) {
+        List<ChatMessageResponse> currentMessages = messages.getValue();
+        if (currentMessages == null || currentMessages.isEmpty()) {
+            return;
+        }
+        List<ChatMessageResponse> updatedMessages = new ArrayList<>(currentMessages);
+        for (ChatMessageResponse message : updatedMessages) {
+            if (message != null && localId.equals(message.id)) {
+                message.status = STATUS_FAILED;
+                break;
+            }
+        }
+        messages.setValue(updatedMessages);
+        syncRoomMessages();
+    }
+
+    private void mergeOlderMessages(List<ChatMessageResponse> olderMessages) {
+        if (olderMessages == null || olderMessages.isEmpty()) {
+            return;
+        }
+        List<ChatMessageResponse> currentMessages = messages.getValue();
+        List<ChatMessageResponse> merged = new ArrayList<>();
+        merged.addAll(olderMessages);
+        if (currentMessages != null) {
+            merged.addAll(currentMessages);
+        }
+        messages.setValue(sortAndDedupe(merged));
+        syncRoomMessages();
+    }
+
+    private List<ChatMessageResponse> mergeServerMessages(List<ChatMessageResponse> serverMessages) {
+        List<ChatMessageResponse> merged = serverMessages == null
+                ? new ArrayList<>()
+                : new ArrayList<>(serverMessages);
+
+        List<ChatMessageResponse> currentMessages = messages.getValue();
+        if (currentMessages != null) {
+            for (ChatMessageResponse message : currentMessages) {
+                if (isLocalPendingMessage(message)) {
+                    merged.add(message);
+                }
+            }
+        }
+        return sortAndDedupe(merged);
+    }
+
+    private List<ChatMessageResponse> sortAndDedupe(List<ChatMessageResponse> source) {
         if (source == null || source.isEmpty()) {
             return Collections.emptyList();
         }
-        return new ArrayList<>(source);
-    }
-
-    private String buildApiError(String fallback, Response<?> response) {
-        String backendMessage = ApiClient.getErrorMessage(response);
-        if (!"Unknown error occurred".equals(backendMessage)) {
-            Integer retryAfterSeconds = ApiClient.getRetryAfterSeconds(response);
-            if (response.code() == 429 && retryAfterSeconds != null) {
-                return backendMessage + " Try again in " + retryAfterSeconds + " seconds.";
+        List<ChatMessageResponse> sorted = new ArrayList<>();
+        Set<String> seenIds = new HashSet<>();
+        for (ChatMessageResponse message : source) {
+            if (message == null) {
+                continue;
             }
-            return backendMessage;
+            if (message.id != null && !message.id.startsWith("local-") && seenIds.contains(message.id)) {
+                continue;
+            }
+            if (message.id != null && !message.id.startsWith("local-")) {
+                seenIds.add(message.id);
+            }
+            sorted.add(message);
         }
-        return fallback;
+        sorted.sort(Comparator.comparing(message -> message.createdAt != null ? message.createdAt : ""));
+        return sorted;
     }
 
-    private String buildNetworkError(String fallback, Throwable throwable) {
-        if (throwable == null || throwable.getMessage() == null || throwable.getMessage().trim().isEmpty()) {
-            return fallback;
+    private boolean isLocalPendingMessage(ChatMessageResponse message) {
+        return message != null
+                && message.id != null
+                && message.id.startsWith("local-")
+                && (STATUS_SENDING.equals(message.status) || STATUS_FAILED.equals(message.status));
+    }
+
+    private String oldestServerMessageTimestamp() {
+        List<ChatMessageResponse> currentMessages = messages.getValue();
+        if (currentMessages == null || currentMessages.isEmpty()) {
+            return null;
         }
-        return throwable.getMessage().trim();
+        for (ChatMessageResponse message : currentMessages) {
+            if (message != null
+                    && message.createdAt != null
+                    && (message.id == null || !message.id.startsWith("local-"))) {
+                return message.createdAt;
+            }
+        }
+        return null;
+    }
+
+    private ChatMessageResponse buildPendingMessage(String text) {
+        ChatMessageResponse message = new ChatMessageResponse();
+        message.id = "local-" + System.currentTimeMillis();
+        message.chatId = activeChatId;
+        message.bookingId = activeBookingId;
+        message.senderId = currentUserId;
+        message.senderName = "You";
+        message.message = text;
+        message.type = "TEXT";
+        message.status = STATUS_SENDING;
+        message.systemMessage = false;
+        message.createdAt = java.time.Instant.now().toString();
+        return message;
+    }
+
+    private void syncRoomMessages() {
+        ChatRoomResponse currentRoom = chatRoom.getValue();
+        if (currentRoom != null) {
+            currentRoom.messages = messages.getValue();
+            currentRoom.unreadCount = 0;
+            chatRoom.setValue(currentRoom);
+        }
     }
 
     private String normalize(String value) {
@@ -213,5 +384,13 @@ public class ChatViewModel extends ViewModel {
         }
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private String normalizeBookingType(String value) {
+        String normalized = normalize(value);
+        if (normalized == null) {
+            return null;
+        }
+        return "RIDE".equalsIgnoreCase(normalized) ? "RIDE" : DEFAULT_BOOKING_TYPE;
     }
 }

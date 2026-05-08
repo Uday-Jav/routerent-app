@@ -21,21 +21,28 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.PagerSnapHelper;
 
 import com.sharerent.R;
 import com.sharerent.ShareRentApp;
 import com.sharerent.data.model.AdTemplate;
+import com.sharerent.data.model.OrgRequest;
+import com.sharerent.data.model.RideClusterResponse;
+import com.sharerent.data.model.TripRequestResponse;
+import com.sharerent.data.model.TrustBreakdown;
 import com.sharerent.data.remote.ApiClient;
 import com.sharerent.data.remote.ShareRentApi;
 import com.sharerent.databinding.FragmentHomeBinding;
+import com.sharerent.util.ActivityLauncher;
+import com.sharerent.util.NavigationHelper;
 import com.sharerent.util.NetworkErrorUtil;
 import com.sharerent.util.NetworkMonitor;
+import com.sharerent.util.UiFeedback;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -55,6 +62,10 @@ public class HomeFragment extends Fragment {
     private final Handler searchHandler = new Handler(Looper.getMainLooper());
     private Runnable pendingSearchRunnable;
     private Call<List<MarketplaceItem>> liveSearchCall;
+    private Call<TrustBreakdown> trustBreakdownCall;
+    private Call<List<RideClusterResponse>> rideClustersCall;
+    private Call<List<TripRequestResponse>> tripRequestsCall;
+    private Call<List<OrgRequest>> orgRequestsCall;
 
     @Nullable
     @Override
@@ -77,6 +88,7 @@ public class HomeFragment extends Fragment {
         setupCategoryChips();
         setupNearbyItems();
         setupFab();
+        setupIntelligenceCards();
         observeData();
         setupRetry();
         startEntranceAnimations();
@@ -89,6 +101,7 @@ public class HomeFragment extends Fragment {
             binding.shimmerNearby.startShimmer();
             viewModel.loadNearbyItems(requireContext());
             loadActiveAd();
+            loadIntelligenceSignals();
         });
     }
 
@@ -101,17 +114,28 @@ public class HomeFragment extends Fragment {
         }
         loadActiveAd();
         refreshUnreadNotifications();
+        loadIntelligenceSignals();
     }
 
     private void setupFab() {
         View fab = binding.getRoot().findViewById(R.id.fabAddItem);
         if (fab != null) {
-            fab.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.navigation_add_item));
+            fab.setOnClickListener(v -> {
+                boolean navigated = NavigationHelper.safeNavigate(this, R.id.navigation_add_item, null, "Home FAB -> add item");
+                if (!navigated) {
+                    UiFeedback.showMessage(this, binding.getRoot(), "We couldn't open the listing form right now.");
+                }
+            });
         }
 
         View btnNotifications = binding.getRoot().findViewById(R.id.btnNotifications);
         if (btnNotifications != null) {
-            btnNotifications.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.navigation_notifications));
+            btnNotifications.setOnClickListener(v -> {
+                boolean navigated = NavigationHelper.safeNavigate(this, R.id.navigation_notifications, null, "Home notifications");
+                if (!navigated) {
+                    UiFeedback.showMessage(this, binding.getRoot(), "We couldn't open notifications right now.");
+                }
+            });
         }
     }
 
@@ -123,9 +147,24 @@ public class HomeFragment extends Fragment {
     }
 
     private void setupHeroButtons() {
-        binding.btnFindRentals.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.action_home_to_marketplace));
-        binding.btnOfferRoute.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.action_home_to_create_trip));
-        binding.tvSeeAll.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.action_home_to_marketplace));
+        binding.btnFindRentals.setOnClickListener(v -> {
+            boolean navigated = NavigationHelper.safeNavigate(this, R.id.action_home_to_marketplace, null, "Explore button");
+            if (!navigated) {
+                UiFeedback.showMessage(this, binding.getRoot(), "We couldn't open Explore right now.");
+            }
+        });
+        binding.btnOfferRoute.setOnClickListener(v -> {
+            boolean navigated = NavigationHelper.safeNavigate(this, R.id.action_home_to_create_trip, null, "Offer Ride button");
+            if (!navigated) {
+                UiFeedback.showMessage(this, binding.getRoot(), "We couldn't open the ride screen right now.");
+            }
+        });
+        binding.tvSeeAll.setOnClickListener(v -> {
+            boolean navigated = NavigationHelper.safeNavigate(this, R.id.action_home_to_marketplace, null, "Home see all");
+            if (!navigated) {
+                UiFeedback.showMessage(this, binding.getRoot(), "We couldn't open Explore right now.");
+            }
+        });
         binding.etSearch.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
                 String query = binding.etSearch.getText() != null ? binding.etSearch.getText().toString().trim() : "";
@@ -138,13 +177,43 @@ public class HomeFragment extends Fragment {
         });
     }
 
+    private void setupIntelligenceCards() {
+        if (binding.btnClustersCta != null) {
+            binding.btnClustersCta.setOnClickListener(v -> {
+                boolean navigated = NavigationHelper.safeNavigate(this, R.id.navigation_routeshare, null, "Home ride clusters");
+                if (!navigated) {
+                    UiFeedback.showMessage(this, binding.getRoot(), "We couldn't open ride clusters right now.");
+                }
+            });
+        }
+        if (binding.btnDemandCta != null) {
+            binding.btnDemandCta.setOnClickListener(v -> {
+                boolean navigated = NavigationHelper.safeNavigate(this, R.id.navigation_org_requests, null, "Home demand card");
+                if (!navigated) {
+                    UiFeedback.showMessage(this, binding.getRoot(), "We couldn't open requests right now.");
+                }
+            });
+        }
+        if (binding.cardTrust != null) {
+            binding.cardTrust.setOnClickListener(v -> {
+                boolean navigated = NavigationHelper.safeNavigate(this, R.id.navigation_profile, null, "Home trust card");
+                if (!navigated) {
+                    UiFeedback.showMessage(this, binding.getRoot(), "We couldn't open your profile right now.");
+                }
+            });
+        }
+    }
+
     private void setupLiveSearch() {
         searchAdapter = new HomeSearchResultAdapter(item -> {
             hideSearchResults();
             binding.etSearch.clearFocus();
             Bundle args = new Bundle();
             args.putString("itemId", item.itemId);
-            Navigation.findNavController(requireView()).navigate(R.id.action_home_to_item_detail, args);
+            boolean navigated = NavigationHelper.safeNavigate(this, R.id.action_home_to_item_detail, args, "Home live search result");
+            if (!navigated) {
+                UiFeedback.showMessage(this, binding.getRoot(), "We couldn't open that listing right now.");
+            }
         });
 
         binding.rvSearchResults.setLayoutManager(new LinearLayoutManager(requireContext()));
@@ -250,7 +319,11 @@ public class HomeFragment extends Fragment {
         hideSearchResults();
         Bundle args = new Bundle();
         args.putString("query", query);
-        Navigation.findNavController(requireView()).navigate(R.id.action_home_to_marketplace, args);
+        boolean navigated = NavigationHelper.safeNavigate(this, R.id.action_home_to_marketplace, args, "Home search submit");
+        if (!navigated) {
+            UiFeedback.showMessage(this, binding.getRoot(), "We couldn't open search results right now.");
+            return;
+        }
         if (clearSearchBox) {
             binding.etSearch.setText("");
         }
@@ -259,13 +332,14 @@ public class HomeFragment extends Fragment {
     private void setupAdBanner() {
         binding.btnAdCta.setOnClickListener(v -> {
             if (currentAd == null || currentAd.targetUrl == null || currentAd.targetUrl.trim().isEmpty()) {
-                Toast.makeText(requireContext(), "No link available for this ad", Toast.LENGTH_SHORT).show();
+                UiFeedback.showMessage(this, binding.getRoot(), "No link is available for this ad yet.");
                 return;
             }
             try {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(currentAd.targetUrl)));
+                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(currentAd.targetUrl));
+                ActivityLauncher.safeStartActivity(this, intent, "Home ad CTA", "We couldn't open this ad right now.");
             } catch (Exception ex) {
-                Toast.makeText(requireContext(), "Could not open ad link", Toast.LENGTH_SHORT).show();
+                UiFeedback.showMessage(this, binding.getRoot(), "We couldn't open this ad right now.");
             }
         });
     }
@@ -274,7 +348,10 @@ public class HomeFragment extends Fragment {
         CategoryAdapter adapter = new CategoryAdapter(category -> {
             Bundle args = new Bundle();
             args.putString("category", category.name());
-            Navigation.findNavController(requireView()).navigate(R.id.action_home_to_marketplace, args);
+            boolean navigated = NavigationHelper.safeNavigate(this, R.id.action_home_to_marketplace, args, "Home category chip");
+            if (!navigated) {
+                UiFeedback.showMessage(this, binding.getRoot(), "We couldn't open that category right now.");
+            }
         });
 
         binding.rvCategories.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
@@ -286,7 +363,10 @@ public class HomeFragment extends Fragment {
         nearbyAdapter = new NearbyItemAdapter(item -> {
             Bundle args = new Bundle();
             args.putString("itemId", item.id);
-            Navigation.findNavController(requireView()).navigate(R.id.action_home_to_item_detail, args);
+            boolean navigated = NavigationHelper.safeNavigate(this, R.id.action_home_to_item_detail, args, "Home nearby item");
+            if (!navigated) {
+                UiFeedback.showMessage(this, binding.getRoot(), "We couldn't open that listing right now.");
+            }
         });
 
         binding.rvNearby.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
@@ -298,6 +378,7 @@ public class HomeFragment extends Fragment {
         viewModel.loadNearbyItems(requireContext());
         viewModel.getNearbyItems().observe(getViewLifecycleOwner(), items -> {
             nearbyAdapter.submitList(items);
+            bindDynamicPricingSignals(items);
             if (items.isEmpty()) {
                 binding.rvNearby.setVisibility(View.GONE);
                 binding.layoutHomeError.setVisibility(View.VISIBLE);
@@ -305,6 +386,175 @@ public class HomeFragment extends Fragment {
             } else {
                 binding.rvNearby.setVisibility(View.VISIBLE);
                 binding.layoutHomeError.setVisibility(View.GONE);
+            }
+        });
+    }
+
+    private void bindDynamicPricingSignals(List<NearbyItem> items) {
+        if (binding == null || binding.tvPricingMeta == null) {
+            return;
+        }
+        int dynamicCount = 0;
+        int highlightedCount = 0;
+        for (NearbyItem nearbyItem : items) {
+            if (nearbyItem == null || nearbyItem.item == null) {
+                continue;
+            }
+            if (Boolean.TRUE.equals(nearbyItem.item.isDynamicPricingEnabled)) {
+                dynamicCount++;
+            }
+            if (nearbyItem.item.lastPricingMultiplier != null && nearbyItem.item.lastPricingMultiplier > 1.05d) {
+                highlightedCount++;
+            }
+        }
+        if (items.isEmpty()) {
+            binding.tvPricingMeta.setText("Live pricing summary appears when listings are available.");
+            return;
+        }
+        if (dynamicCount == 0) {
+            binding.tvPricingMeta.setText("All visible listings are currently on base pricing.");
+            return;
+        }
+        binding.tvPricingMeta.setText(String.format(Locale.US,
+                "%d listing%s using dynamic pricing (%d trending above base).",
+                dynamicCount,
+                dynamicCount == 1 ? "" : "s",
+                highlightedCount));
+    }
+
+    private void loadIntelligenceSignals() {
+        if (!NetworkMonitor.getInstance(requireContext()).isCurrentlyConnected()) {
+            return;
+        }
+        loadTrustBreakdown();
+        loadRideClusterSummary();
+        loadDemandSignals();
+    }
+
+    private void loadTrustBreakdown() {
+        if (trustBreakdownCall != null) {
+            trustBreakdownCall.cancel();
+        }
+
+        trustBreakdownCall = api.getTrustBreakdown();
+        trustBreakdownCall.enqueue(new Callback<TrustBreakdown>() {
+            @Override
+            public void onResponse(Call<TrustBreakdown> call, Response<TrustBreakdown> response) {
+                if (getView() == null || call.isCanceled() || !response.isSuccessful() || response.body() == null) {
+                    return;
+                }
+
+                TrustBreakdown trust = response.body();
+                int score = trust.totalScore != null ? trust.totalScore : 50;
+                int level = trust.trustLevel != null ? trust.trustLevel : 0;
+                int rentals = trust.successfulRentals != null ? trust.successfulRentals : 0;
+
+                binding.tvTrustScore.setText(String.format(Locale.US, "Trust %d", score));
+                binding.tvTrustMeta.setText(String.format(Locale.US,
+                        "Level %d · %d successful rental%s",
+                        level,
+                        rentals,
+                        rentals == 1 ? "" : "s"));
+            }
+
+            @Override
+            public void onFailure(Call<TrustBreakdown> call, Throwable t) {
+                // Keep default placeholders.
+            }
+        });
+    }
+
+    private void loadRideClusterSummary() {
+        if (rideClustersCall != null) {
+            rideClustersCall.cancel();
+        }
+        if (tripRequestsCall != null) {
+            tripRequestsCall.cancel();
+        }
+
+        rideClustersCall = api.getMyRideClusters();
+        rideClustersCall.enqueue(new Callback<List<RideClusterResponse>>() {
+            @Override
+            public void onResponse(Call<List<RideClusterResponse>> call, Response<List<RideClusterResponse>> response) {
+                if (getView() == null || call.isCanceled() || !response.isSuccessful() || response.body() == null) {
+                    return;
+                }
+                List<RideClusterResponse> clusters = response.body();
+                if (clusters.isEmpty()) {
+                    binding.tvClustersMeta.setText("No active shared groups yet. Post a route request to match riders.");
+                    return;
+                }
+                RideClusterResponse topCluster = clusters.get(0);
+                int seatsReserved = topCluster.seatsReserved != null ? topCluster.seatsReserved : 0;
+                int seatCapacity = topCluster.seatCapacity != null ? topCluster.seatCapacity : 0;
+                double score = topCluster.clusterScore != null ? topCluster.clusterScore : 0d;
+                binding.tvClustersMeta.setText(String.format(Locale.US,
+                        "%d active group%s · Top cluster %.2f score · %d/%d seats",
+                        clusters.size(),
+                        clusters.size() == 1 ? "" : "s",
+                        score,
+                        seatsReserved,
+                        seatCapacity));
+            }
+
+            @Override
+            public void onFailure(Call<List<RideClusterResponse>> call, Throwable t) {
+                // Keep defaults; backend might still be rolling out for this account.
+            }
+        });
+
+        tripRequestsCall = api.getMyTripRequests();
+        tripRequestsCall.enqueue(new Callback<List<TripRequestResponse>>() {
+            @Override
+            public void onResponse(Call<List<TripRequestResponse>> call, Response<List<TripRequestResponse>> response) {
+                if (getView() == null || call.isCanceled() || !response.isSuccessful() || response.body() == null) {
+                    return;
+                }
+                List<TripRequestResponse> requests = response.body();
+                binding.tvClustersLabel.setText(String.format(Locale.US, "Ride Clusters · %d request%s",
+                        requests.size(),
+                        requests.size() == 1 ? "" : "s"));
+            }
+
+            @Override
+            public void onFailure(Call<List<TripRequestResponse>> call, Throwable t) {
+                // Keep default label.
+            }
+        });
+    }
+
+    private void loadDemandSignals() {
+        if (orgRequestsCall != null) {
+            orgRequestsCall.cancel();
+        }
+
+        orgRequestsCall = api.getOpenOrgRequests();
+        orgRequestsCall.enqueue(new Callback<List<OrgRequest>>() {
+            @Override
+            public void onResponse(Call<List<OrgRequest>> call, Response<List<OrgRequest>> response) {
+                if (getView() == null || call.isCanceled() || !response.isSuccessful() || response.body() == null) {
+                    return;
+                }
+
+                List<OrgRequest> requests = response.body();
+                if (requests.isEmpty()) {
+                    binding.tvDemandMeta.setText("No active demand posts right now.");
+                    return;
+                }
+                OrgRequest topRequest = requests.get(0);
+                String topTitle = topRequest.title != null && !topRequest.title.trim().isEmpty()
+                        ? topRequest.title.trim()
+                        : "Student demand request";
+                binding.tvDemandMeta.setText(String.format(Locale.US,
+                        "%d open request%s · Top demand: %s",
+                        requests.size(),
+                        requests.size() == 1 ? "" : "s",
+                        topTitle));
+            }
+
+            @Override
+            public void onFailure(Call<List<OrgRequest>> call, Throwable t) {
+                // Keep default copy.
             }
         });
     }
@@ -461,6 +711,18 @@ public class HomeFragment extends Fragment {
         }
         if (liveSearchCall != null) {
             liveSearchCall.cancel();
+        }
+        if (trustBreakdownCall != null) {
+            trustBreakdownCall.cancel();
+        }
+        if (rideClustersCall != null) {
+            rideClustersCall.cancel();
+        }
+        if (tripRequestsCall != null) {
+            tripRequestsCall.cancel();
+        }
+        if (orgRequestsCall != null) {
+            orgRequestsCall.cancel();
         }
         binding = null;
     }

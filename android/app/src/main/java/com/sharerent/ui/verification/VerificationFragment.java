@@ -26,7 +26,9 @@ import com.sharerent.ShareRentApp;
 import com.sharerent.data.remote.ApiClient;
 import com.sharerent.data.remote.ShareRentApi;
 import com.sharerent.util.MultipartUploadUtil;
+import com.sharerent.util.NavigationHelper;
 import com.sharerent.util.SessionManager;
+import com.sharerent.util.UiFeedback;
 
 import java.io.InputStream;
 import java.util.Map;
@@ -125,7 +127,10 @@ public class VerificationFragment extends Fragment {
         btnCaptureSelfie.setOnClickListener(v -> {
             Bundle args = new Bundle();
             args.putString(CameraFragment.KEY_MODE, "video");
-            NavHostFragment.findNavController(this).navigate(R.id.navigation_camera, args);
+            boolean navigated = NavigationHelper.safeNavigate(this, R.id.navigation_camera, args, "Verification camera");
+            if (!navigated) {
+                UiFeedback.showMessage(this, view, "We couldn't open the camera right now.");
+            }
         });
 
         // Listen for CameraFragment result
@@ -147,7 +152,7 @@ public class VerificationFragment extends Fragment {
 
     private void handleEmailOtpFlow() {
         String email = etEmail.getText() != null ? etEmail.getText().toString().trim() : "";
-        if (email.isEmpty() || !email.contains("@")) {
+        if (email.isEmpty() || !android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
             Toast.makeText(requireContext(), "Enter a valid college email", Toast.LENGTH_SHORT).show();
             return;
         }
@@ -188,8 +193,8 @@ public class VerificationFragment extends Fragment {
         }
 
         String otp = etOtp.getText() != null ? etOtp.getText().toString().trim() : "";
-        if (otp.length() != 6) {
-            Toast.makeText(requireContext(), "Enter 6-digit OTP", Toast.LENGTH_SHORT).show();
+        if (!otp.matches("^\\d{7}$")) {
+            Toast.makeText(requireContext(), "Enter the 7-digit OTP", Toast.LENGTH_SHORT).show();
             return;
         }
 

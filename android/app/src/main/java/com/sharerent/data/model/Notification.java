@@ -19,6 +19,12 @@ public class Notification {
     @SerializedName("referenceId")
     public String referenceId;
 
+    @SerializedName("chatId")
+    public String chatId;
+
+    @SerializedName("actorUserId")
+    public String actorUserId;
+
     @SerializedName("read")
     public boolean isRead;
 

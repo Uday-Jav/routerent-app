@@ -15,7 +15,9 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.sharerent.R;
 import com.sharerent.databinding.FragmentBookingBinding;
 import com.sharerent.ui.chat.ChatActivity;
+import com.sharerent.util.ActivityLauncher;
 import com.sharerent.util.SessionManager;
+import com.sharerent.util.UiFeedback;
 
 public class BookingFragment extends Fragment {
 
@@ -88,10 +90,15 @@ public class BookingFragment extends Fragment {
 
             @Override
             public void onOpenChat(String bookingId, String otherUserName) {
+                if (bookingId == null || bookingId.trim().isEmpty()) {
+                    UiFeedback.showMessage(BookingFragment.this, binding.getRoot(), "Chat is available after a booking is created.");
+                    return;
+                }
                 Intent intent = new Intent(requireContext(), ChatActivity.class);
                 intent.putExtra("bookingId", bookingId);
+                intent.putExtra("bookingType", "RENTAL");
                 intent.putExtra("userName", otherUserName);
-                startActivity(intent);
+                ActivityLauncher.safeStartActivity(BookingFragment.this, intent, "Booking chat", "We couldn't open chat right now.");
             }
         });
 

@@ -10,11 +10,11 @@ import android.os.Build;
 import android.util.Log;
 
 import androidx.core.app.NotificationCompat;
+import androidx.core.app.RemoteInput;
 
 import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
 import com.sharerent.R;
-import com.sharerent.ui.main.MainActivity;
 
 /**
  * FCM Messaging Service - receives push notifications from Firebase.
@@ -28,14 +28,14 @@ import com.sharerent.ui.main.MainActivity;
 public class ShareRentFcmService extends FirebaseMessagingService {
 
     private static final String CHANNEL_ID = "sharerent_notifications";
-    private static final String CHANNEL_NAME = "ShareRent Notifications";
+    private static final String CHANNEL_NAME = "RouteRent Notifications";
     private static final String TAG = "ShareRentFcmService";
 
     @Override
     public void onMessageReceived(RemoteMessage remoteMessage) {
         super.onMessageReceived(remoteMessage);
 
-        String title = "ShareRent";
+        String title = "RouteRent";
         String body = "You have a new update";
 
         if (remoteMessage.getNotification() != null) {
@@ -46,8 +46,18 @@ public class ShareRentFcmService extends FirebaseMessagingService {
             body = remoteMessage.getData().getOrDefault("body", body);
         }
 
-        String bookingId = remoteMessage.getData().get("booking_id");
-        showNotification(title, body, bookingId);
+        String bookingId = valueOrNull(remoteMessage.getData().get("booking_id"));
+        String chatId = valueOrNull(remoteMessage.getData().get("chat_id"));
+        String userId = valueOrNull(remoteMessage.getData().get("user_id"));
+        String userName = valueOrNull(remoteMessage.getData().get("user_name"));
+        String notificationType = valueOrNull(remoteMessage.getData().get("notification_type"));
+        String referenceId = valueOrNull(remoteMessage.getData().get("reference_id"));
+
+        if (isBlank(userName) && "CHAT_MESSAGE".equals(normalize(notificationType))) {
+            userName = title;
+        }
+
+        showNotification(title, body, bookingId, chatId, userId, userName, notificationType, referenceId);
     }
 
     /**
@@ -60,32 +70,69 @@ public class ShareRentFcmService extends FirebaseMessagingService {
         syncTokenToBackend(token);
     }
 
-    private void showNotification(String title, String body, String bookingId) {
+    private void showNotification(
+            String title,
+            String body,
+            String bookingId,
+            String chatId,
+            String userId,
+            String userName,
+            String notificationType,
+            String referenceId) {
         createNotificationChannel();
-
-        Intent intent = new Intent(this, MainActivity.class);
-        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        if (bookingId != null) {
-            intent.putExtra("booking_id", bookingId);
-        }
-
-        PendingIntent pendingIntent = PendingIntent.getActivity(
-                this, 0, intent,
-                PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_IMMUTABLE);
+        int notificationId = (int) System.currentTimeMillis();
+        PendingIntent pendingIntent = NotificationIntents.createContentPendingIntent(
+                this,
+                notificationId,
+                notificationType,
+                bookingId,
+                chatId,
+                userId,
+                userName,
+                referenceId);
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentTitle(title)
                 .setContentText(body)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
                 .setAutoCancel(true)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION))
                 .setColor(getColor(R.color.primary_accent))
                 .setContentIntent(pendingIntent);
 
+        if (NotificationIntents.shouldAllowInlineReply(notificationType, bookingId, chatId)) {
+            RemoteInput remoteInput = new RemoteInput.Builder(NotificationIntents.KEY_TEXT_REPLY)
+                    .setLabel("Reply")
+                    .build();
+
+            PendingIntent replyPendingIntent = NotificationIntents.createReplyPendingIntent(
+                    this,
+                    notificationId + 1000,
+                    notificationId,
+                    bookingId,
+                    chatId,
+                    userId,
+                    userName,
+                    notificationType);
+
+            NotificationCompat.Action replyAction = new NotificationCompat.Action.Builder(
+                    android.R.drawable.ic_menu_send,
+                    "Reply",
+                    replyPendingIntent)
+                    .addRemoteInput(remoteInput)
+                    .setAllowGeneratedReplies(true)
+                    .build();
+
+            builder.addAction(replyAction)
+                    .setCategory(NotificationCompat.CATEGORY_MESSAGE);
+        }
+
         NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-        int notifId = (int) System.currentTimeMillis();
-        manager.notify(notifId, builder.build());
+        if (manager != null) {
+            manager.notify(notificationId, builder.build());
+        }
     }
 
     private void createNotificationChannel() {
@@ -127,5 +174,23 @@ public class ShareRentFcmService extends FirebaseMessagingService {
                 Log.w(TAG, "Device token sync failed", e);
             }
         }).start();
+    }
+
+    private String valueOrNull(String value) {
+        return isBlank(value) ? null : value.trim();
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.trim().isEmpty();
+    }
+
+    private String normalize(String value) {
+        if (isBlank(value)) {
+            return "";
+        }
+        return value.trim()
+                .replace('-', '_')
+                .replace(' ', '_')
+                .toUpperCase(java.util.Locale.US);
     }
 }

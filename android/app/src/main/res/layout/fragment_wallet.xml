@@ -189,29 +189,29 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/chipAdd100"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:text="+ ₹100"
-                android:textSize="12sp"
                 style="@style/Widget.RouteRent.Button.Secondary"
-                android:layout_marginEnd="8dp" />
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:text="+ ₹100"
+                android:textSize="12sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/chipAdd250"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:text="+ ₹250"
-                android:textSize="12sp"
                 style="@style/Widget.RouteRent.Button.Secondary"
-                android:layout_marginEnd="8dp" />
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:text="+ ₹250"
+                android:textSize="12sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/chipAdd500"
+                style="@style/Widget.RouteRent.Button.Secondary"
                 android:layout_width="wrap_content"
-                android:layout_height="36dp"
+                android:layout_height="wrap_content"
                 android:text="+ ₹500"
-                android:textSize="12sp"
-                style="@style/Widget.RouteRent.Button.Secondary" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <!-- ═══════════ TRANSACTION HISTORY ═══════════ -->
@@ -224,17 +224,18 @@
             android:layout_marginTop="24dp"
             android:layout_marginBottom="8dp">
 
+            <!-- Filter Tabs -->
+
             <TextView
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
+                android:layout_height="33dp"
                 android:layout_weight="1"
-                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
                 android:text="Transactions"
                 android:textColor="@color/text_primary"
                 android:textSize="18sp"
-                android:textStyle="bold"
-                android:fontFamily="sans-serif-medium" />
+                android:textStyle="bold" />
 
-            <!-- Filter Tabs -->
             <com.google.android.material.button.MaterialButtonToggleGroup
                 android:id="@+id/toggleFilter"
                 android:layout_width="wrap_content"
@@ -244,27 +245,27 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnFilterAll"
-                    android:layout_width="wrap_content"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="76dp"
                     android:layout_height="32dp"
                     android:text="All"
-                    android:textSize="11sp"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton" />
+                    android:textSize="11sp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnFilterCredits"
-                    android:layout_width="wrap_content"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="74dp"
                     android:layout_height="32dp"
                     android:text="In"
-                    android:textSize="11sp"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton" />
+                    android:textSize="11sp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnFilterDebits"
-                    android:layout_width="wrap_content"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="78dp"
                     android:layout_height="32dp"
                     android:text="Out"
-                    android:textSize="11sp"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton" />
+                    android:textSize="11sp" />
             </com.google.android.material.button.MaterialButtonToggleGroup>
         </LinearLayout>
 

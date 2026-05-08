@@ -21,16 +21,16 @@ public final class NetworkErrorUtil {
 
     public static String toUserMessage(Throwable throwable) {
         if (throwable == null) {
-            return "We could not reach ShareRent right now. Please try again.";
+            return "We could not reach RouteRent right now. Please try again.";
         }
         if (throwable instanceof UnknownHostException) {
-            return "We could not reach ShareRent. Check your internet connection and retry.";
+            return "We could not reach RouteRent. Check your internet connection and retry.";
         }
         if (throwable instanceof SocketTimeoutException) {
             return "The connection is taking too long. Please retry in a moment.";
         }
         if (throwable instanceof ConnectException) {
-            return "ShareRent is temporarily unavailable. Please retry shortly.";
+            return "RouteRent is temporarily unavailable. Please retry shortly.";
         }
         if (throwable instanceof IOException && throwable.getMessage() != null) {
             return throwable.getMessage();
@@ -38,6 +38,6 @@ public final class NetworkErrorUtil {
         if (throwable.getMessage() != null && !throwable.getMessage().trim().isEmpty()) {
             return throwable.getMessage().trim();
         }
-        return "We could not reach ShareRent right now. Please try again.";
+        return "We could not reach RouteRent right now. Please try again.";
     }
 }

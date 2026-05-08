@@ -201,52 +201,17 @@ public class AdminFragment extends Fragment {
     }
 
     private void showCreateAdDialog() {
-        View dialogView = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_create_ad, null, false);
-        EditText etTitle = dialogView.findViewById(R.id.etAdTitle);
-        EditText etSubtitle = dialogView.findViewById(R.id.etAdSubtitle);
-        EditText etCta = dialogView.findViewById(R.id.etAdCta);
-        EditText etUrl = dialogView.findViewById(R.id.etAdUrl);
-        EditText etPriority = dialogView.findViewById(R.id.etAdPriority);
-        EditText etBgColor = dialogView.findViewById(R.id.etAdBgColor);
+        android.content.Intent intent = new android.content.Intent(requireContext(), AdminCreateAdActivity.class);
+        startActivityForResult(intent, 1001);
+    }
 
-        new AlertDialog.Builder(requireContext())
-                .setTitle("Create Ad Template")
-                .setView(dialogView)
-                .setPositiveButton("Create", (dialog, which) -> {
-                    Map<String, Object> body = new HashMap<>();
-                    body.put("title", etTitle.getText().toString().trim());
-                    putIfNotBlank(body, "subtitle", etSubtitle.getText().toString());
-                    putIfNotBlank(body, "ctaText", etCta.getText().toString());
-                    putIfNotBlank(body, "targetUrl", etUrl.getText().toString());
-                    putIfNotBlank(body, "backgroundColor", etBgColor.getText().toString());
-                    body.put("priority", parseInt(etPriority.getText().toString().trim(), 0));
-                    body.put("active", true);
-
-                    api.createAdminAd(body).enqueue(new Callback<AdTemplate>() {
-                        @Override
-                        public void onResponse(Call<AdTemplate> call, Response<AdTemplate> response) {
-                            if (getView() == null) {
-                                return;
-                            }
-                            if (response.isSuccessful()) {
-                                Toast.makeText(requireContext(), "Ad template created", Toast.LENGTH_SHORT).show();
-                                loadAds();
-                                loadDashboard();
-                            } else {
-                                Toast.makeText(requireContext(), "Failed to create ad", Toast.LENGTH_SHORT).show();
-                            }
-                        }
-
-                        @Override
-                        public void onFailure(Call<AdTemplate> call, Throwable t) {
-                            if (getView() != null) {
-                                Toast.makeText(requireContext(), "Network error", Toast.LENGTH_SHORT).show();
-                            }
-                        }
-                    });
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, @Nullable android.content.Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == 1001 && resultCode == android.app.Activity.RESULT_OK) {
+            loadAds();
+            loadDashboard();
+        }
     }
 
     private void showAdActionsDialog(AdTemplate ad) {

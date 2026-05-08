@@ -22,7 +22,6 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.navigation.Navigation;
 
 import com.bumptech.glide.Glide;
 import com.google.android.material.button.MaterialButton;
@@ -32,11 +31,14 @@ import com.sharerent.ShareRentApp;
 import com.sharerent.data.remote.ApiClient;
 import com.sharerent.data.remote.ShareRentApi;
 import com.sharerent.ui.auth.LoginActivity;
+import com.sharerent.util.ActivityLauncher;
 import com.sharerent.util.MultipartUploadUtil;
+import com.sharerent.util.NavigationHelper;
 import com.sharerent.util.NetworkErrorUtil;
 import com.sharerent.util.NetworkMonitor;
 import com.sharerent.util.SessionManager;
 import com.sharerent.util.ThemeManager;
+import com.sharerent.util.UiFeedback;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -164,16 +166,31 @@ public class ProfileFragment extends Fragment {
 
         View sectionVerification = view.findViewById(R.id.sectionVerification);
         if (sectionVerification != null) {
-            sectionVerification.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.action_profile_to_verification));
+            sectionVerification.setOnClickListener(v -> {
+                boolean navigated = NavigationHelper.safeNavigate(this, R.id.action_profile_to_verification, null, "Profile verification");
+                if (!navigated) {
+                    UiFeedback.showMessage(this, view, "We couldn't open verification right now.");
+                }
+            });
         }
 
         if (sectionMyItems != null) {
-            sectionMyItems.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.navigation_my_items));
+            sectionMyItems.setOnClickListener(v -> {
+                boolean navigated = NavigationHelper.safeNavigate(this, R.id.navigation_my_items, null, "Profile my items");
+                if (!navigated) {
+                    UiFeedback.showMessage(this, view, "We couldn't open your listings right now.");
+                }
+            });
         }
 
         if (sectionAdmin != null) {
             sectionAdmin.setVisibility(session.isAdmin() ? View.VISIBLE : View.GONE);
-            sectionAdmin.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.navigation_admin));
+            sectionAdmin.setOnClickListener(v -> {
+                boolean navigated = NavigationHelper.safeNavigate(this, R.id.navigation_admin, null, "Profile admin");
+                if (!navigated) {
+                    UiFeedback.showMessage(this, view, "We couldn't open the admin screen right now.");
+                }
+            });
         }
 
         tvPrivacyPolicy.setOnClickListener(v -> Toast.makeText(requireContext(), "Opening Privacy Policy...", Toast.LENGTH_SHORT).show());
@@ -183,7 +200,7 @@ public class ProfileFragment extends Fragment {
             session.clearSession();
             Intent intent = new Intent(requireActivity(), LoginActivity.class);
             intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(intent);
+            ActivityLauncher.safeStartActivity(this, intent, "Logout -> login", "We couldn't return to login right now.");
         });
     }
 
@@ -244,14 +261,15 @@ public class ProfileFragment extends Fragment {
         layout.setPadding(50, 30, 50, 10);
 
         EditText etEmailInput = new EditText(requireContext());
-        etEmailInput.setHint("Your Email (for OTP)");
+        etEmailInput.setHint("Your account email");
         etEmailInput.setInputType(InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        etEmailInput.setText(etEmail.getText());
         layout.addView(etEmailInput);
 
         builder.setView(layout);
         builder.setPositiveButton("Send OTP", (dialog, which) -> {
             String email = etEmailInput.getText().toString().trim();
-            if (email.isEmpty() || !email.contains("@")) {
+            if (email.isEmpty() || !android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
                 Toast.makeText(requireContext(), "Enter a valid email", Toast.LENGTH_SHORT).show();
                 return;
             }
@@ -264,7 +282,7 @@ public class ProfileFragment extends Fragment {
     private void sendPasswordOtp(String email) {
         Map<String, String> body = new HashMap<>();
         body.put("email", email);
-        api.sendPasswordOtp(body).enqueue(new Callback<Map<String, String>>() {
+        api.sendForgotPasswordOtp(body).enqueue(new Callback<Map<String, String>>() {
             @Override
             public void onResponse(Call<Map<String, String>> call, Response<Map<String, String>> response) {
                 if (getView() == null) {
@@ -274,7 +292,7 @@ public class ProfileFragment extends Fragment {
                     Toast.makeText(requireContext(), "OTP sent to " + email, Toast.LENGTH_SHORT).show();
                     showVerifyOtpAndNewPasswordDialog(email);
                 } else {
-                    Toast.makeText(requireContext(), "Failed to send OTP", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(requireContext(), ApiClient.getErrorMessage(response), Toast.LENGTH_SHORT).show();
                 }
             }
 
@@ -296,7 +314,7 @@ public class ProfileFragment extends Fragment {
         layout.setPadding(50, 30, 50, 10);
 
         EditText etOtp = new EditText(requireContext());
-        etOtp.setHint("Enter 6-digit OTP");
+        etOtp.setHint("Enter 7-digit OTP");
         etOtp.setInputType(InputType.TYPE_CLASS_NUMBER);
         layout.addView(etOtp);
 
@@ -309,35 +327,40 @@ public class ProfileFragment extends Fragment {
         builder.setPositiveButton("Change Password", (dialog, which) -> {
             String otp = etOtp.getText().toString().trim();
             String newPass = etNewPassword.getText().toString().trim();
-            if (otp.length() != 6 || newPass.length() < 6) {
-                Toast.makeText(requireContext(), "OTP must be 6 digits, password min 6 chars", Toast.LENGTH_SHORT).show();
+            if (!otp.matches("^\\d{7}$")) {
+                Toast.makeText(requireContext(), "OTP must be 7 digits", Toast.LENGTH_SHORT).show();
                 return;
             }
-            changePassword(otp, newPass);
+            if (newPass.length() < 6) {
+                Toast.makeText(requireContext(), "Password must be at least 6 characters", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            changePassword(email, otp, newPass);
         });
         builder.setNegativeButton("Cancel", null);
         builder.show();
     }
 
-    private void changePassword(String otp, String newPassword) {
+    private void changePassword(String email, String otp, String newPassword) {
         Map<String, String> body = new HashMap<>();
+        body.put("email", email);
         body.put("otp", otp);
         body.put("newPassword", newPassword);
-        api.changePassword(body).enqueue(new Callback<Map<String, Object>>() {
+        api.resetForgotPassword(body).enqueue(new Callback<Map<String, String>>() {
             @Override
-            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+            public void onResponse(Call<Map<String, String>> call, Response<Map<String, String>> response) {
                 if (getView() == null) {
                     return;
                 }
                 if (response.isSuccessful()) {
                     Toast.makeText(requireContext(), "Password changed successfully!", Toast.LENGTH_SHORT).show();
                 } else {
-                    Toast.makeText(requireContext(), "Failed to change password. Check OTP.", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(requireContext(), ApiClient.getErrorMessage(response), Toast.LENGTH_SHORT).show();
                 }
             }
 
             @Override
-            public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+            public void onFailure(Call<Map<String, String>> call, Throwable t) {
                 if (getView() != null) {
                     Toast.makeText(requireContext(), NetworkErrorUtil.toUserMessage(t), Toast.LENGTH_SHORT).show();
                 }

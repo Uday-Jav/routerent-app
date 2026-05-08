@@ -34,10 +34,20 @@ import com.google.android.libraries.places.widget.model.AutocompleteActivityMode
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.sharerent.R;
+import com.sharerent.data.model.RideClusterResponse;
+import com.sharerent.data.model.Trip;
+import com.sharerent.data.model.TripBookingResponse;
+import com.sharerent.data.model.TripRequestPayload;
 import com.sharerent.data.remote.NominatimApiClient;
 import com.sharerent.databinding.FragmentRouteShareBinding;
+import com.sharerent.util.ActivityLauncher;
+import com.sharerent.util.NavigationHelper;
 import com.sharerent.util.NetworkMonitor;
+import com.sharerent.util.UiFeedback;
 
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.List;
 import java.util.Locale;
 
 import retrofit2.Call;
@@ -67,6 +77,7 @@ public class RouteShareFragment extends Fragment implements OnMapReadyCallback {
     private Marker originMarker;
     private Marker destMarker;
     private Polyline currentRoutePolyline;
+    private Long selectedTravelDateMillis;
 
     private boolean isSelectingOrigin = true;
 
@@ -156,9 +167,11 @@ public class RouteShareFragment extends Fragment implements OnMapReadyCallback {
 
         // Expand map button → FullScreenMapActivity
         binding.btnExpandMap.setOnClickListener(v -> launchFullScreenMap());
+        binding.btnCreateTripRequest.setOnClickListener(v -> createSharedRideRequest());
 
         // Load default/recent trips on startup
         viewModel.searchTrips(0, 0, 0, 0);
+        viewModel.loadRideActivity();
     }
 
     private void setupOfferRideFab(View view) {
@@ -183,8 +196,10 @@ public class RouteShareFragment extends Fragment implements OnMapReadyCallback {
                     args.putString("dropAddr", binding.etDestination.getText().toString());
                 }
 
-                androidx.navigation.Navigation.findNavController(view)
-                        .navigate(R.id.action_route_to_offer_ride, args);
+                boolean navigated = NavigationHelper.safeNavigate(this, R.id.action_route_to_offer_ride, args, "RouteShare offer ride");
+                if (!navigated) {
+                    UiFeedback.showMessage(this, binding.getRoot(), "We couldn't open the offer ride screen right now.");
+                }
             });
         }
     }
@@ -240,18 +255,7 @@ public class RouteShareFragment extends Fragment implements OnMapReadyCallback {
     }
 
     private void setupResultsList() {
-        adapter = new TripResultAdapter(trip -> {
-            Bundle args = new Bundle();
-            args.putString("tripId", trip.id);
-            // Navigate to trip detail
-            try {
-                androidx.navigation.Navigation.findNavController(requireView())
-                        .navigate(R.id.navigation_trip_detail, args);
-            } catch (Exception e) {
-                // Fallback — navigation destination may not exist yet
-                Toast.makeText(requireContext(), "Ride detail coming soon", Toast.LENGTH_SHORT).show();
-            }
-        });
+        adapter = new TripResultAdapter(this::showRequestRideDialog);
 
         binding.rvTripResults.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.rvTripResults.setAdapter(adapter);
@@ -275,6 +279,7 @@ public class RouteShareFragment extends Fragment implements OnMapReadyCallback {
                             .setSelection(com.google.android.material.datepicker.MaterialDatePicker.todayInUtcMilliseconds())
                             .build();
             datePicker.addOnPositiveButtonClickListener(selection -> {
+                selectedTravelDateMillis = selection;
                 java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("dd MMM yyyy", Locale.getDefault());
                 binding.tvDate.setText(sdf.format(new java.util.Date(selection)));
             });
@@ -299,6 +304,68 @@ public class RouteShareFragment extends Fragment implements OnMapReadyCallback {
             viewModel.searchTrips(originLat, originLng, destLat, destLng);
             viewModel.fetchRoute(originLat, originLng, destLat, destLng);
         });
+    }
+
+    private void showRequestRideDialog(Trip trip) {
+        if (trip == null || trip.id == null) {
+            Toast.makeText(requireContext(), "Ride is not available yet", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        android.widget.LinearLayout layout = new android.widget.LinearLayout(requireContext());
+        layout.setOrientation(android.widget.LinearLayout.VERTICAL);
+        layout.setPadding(48, 20, 48, 0);
+
+        EditText etSeats = new EditText(requireContext());
+        etSeats.setHint("Seats needed");
+        etSeats.setText("1");
+        etSeats.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        layout.addView(etSeats);
+
+        EditText etNotes = new EditText(requireContext());
+        etNotes.setHint("Note to driver (optional)");
+        etNotes.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        layout.addView(etNotes);
+
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Request ride")
+                .setMessage(formatTripRequestSummary(trip))
+                .setView(layout)
+                .setPositiveButton("Send Request", (dialog, which) -> {
+                    int seats = parseSeats(etSeats.getText().toString(), 1);
+                    if (seats < 1 || seats > Math.max(1, trip.seatsAvailable)) {
+                        Toast.makeText(requireContext(), "Choose seats within availability.", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    viewModel.requestRide(trip.id, seats, etNotes.getText().toString());
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void createSharedRideRequest() {
+        if (!NetworkMonitor.getInstance(requireContext()).isCurrentlyConnected()) {
+            Toast.makeText(requireContext(), "Reconnect to create a shared ride request.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if ((originLat == 0 && originLng == 0) || (destLat == 0 && destLng == 0)) {
+            Toast.makeText(requireContext(), "Select origin and destination first.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        TripRequestPayload payload = new TripRequestPayload();
+        payload.originAddress = valueOrCoordinate(binding.etOrigin.getText().toString(), originLat, originLng);
+        payload.originLat = originLat;
+        payload.originLng = originLng;
+        payload.destAddress = valueOrCoordinate(binding.etDestination.getText().toString(), destLat, destLng);
+        payload.destLat = destLat;
+        payload.destLng = destLng;
+        payload.departureTime = buildDepartureTime().withNano(0).toString();
+        payload.seatsNeeded = 1;
+        payload.timeFlexBeforeMin = 15;
+        payload.timeFlexAfterMin = 30;
+
+        viewModel.createTripRequest(payload);
     }
 
     private void launchPlacesAutocomplete(boolean isOrigin) {
@@ -359,7 +426,9 @@ public class RouteShareFragment extends Fragment implements OnMapReadyCallback {
             intent.putExtra(FullScreenMapActivity.EXTRA_INIT_DROP_LNG, destLng);
             intent.putExtra(FullScreenMapActivity.EXTRA_INIT_DROP_ADDR, binding.etDestination.getText().toString());
         }
-        fullScreenMapLauncher.launch(intent);
+        if (ActivityLauncher.canLaunch(this, intent, "Full screen map", "We couldn't open the map right now.")) {
+            fullScreenMapLauncher.launch(intent);
+        }
     }
 
     /**
@@ -512,12 +581,111 @@ public class RouteShareFragment extends Fragment implements OnMapReadyCallback {
                 binding.rvTripResults.setVisibility(View.VISIBLE);
             }
             binding.btnSearchTrips.setEnabled(!loading);
+            binding.btnCreateTripRequest.setEnabled(!loading);
         });
 
         viewModel.getError().observe(getViewLifecycleOwner(), error -> {
             if (error != null)
                 Toast.makeText(requireContext(), error, Toast.LENGTH_SHORT).show();
         });
+
+        viewModel.getUserMessage().observe(getViewLifecycleOwner(), message -> {
+            if (message != null) {
+                Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+                binding.tvRideRequestStatus.setText(message);
+            }
+        });
+
+        viewModel.getPassengerBookings().observe(getViewLifecycleOwner(), this::bindPassengerRideStatus);
+        viewModel.getDriverBookings().observe(getViewLifecycleOwner(), this::bindDriverRideStatus);
+        viewModel.getRideClusters().observe(getViewLifecycleOwner(), this::bindRideClusterStatus);
+    }
+
+    private void bindPassengerRideStatus(List<TripBookingResponse> bookings) {
+        if (bookings == null || bookings.isEmpty()) {
+            return;
+        }
+        TripBookingResponse booking = bookings.get(0);
+        String destination = booking.trip != null && booking.trip.destAddress != null
+                ? booking.trip.destAddress
+                : "your destination";
+        binding.tvRideRequestStatus.setText("Latest ride request: " + safe(booking.status)
+                + " to " + destination + ".");
+    }
+
+    private void bindDriverRideStatus(List<TripBookingResponse> bookings) {
+        if (bookings == null || bookings.isEmpty()) {
+            return;
+        }
+        for (TripBookingResponse booking : bookings) {
+            if (booking != null && "REQUESTED".equalsIgnoreCase(booking.status)) {
+                String passenger = booking.passenger != null && booking.passenger.fullName != null
+                        ? booking.passenger.fullName
+                        : "A student";
+                binding.tvRideRequestStatus.setText(passenger + " requested your ride. Tap here to accept or reject.");
+                binding.tvRideRequestStatus.setOnClickListener(v -> showDriverRideActionDialog(booking));
+                return;
+            }
+        }
+    }
+
+    private void bindRideClusterStatus(List<RideClusterResponse> clusters) {
+        if (clusters == null || clusters.isEmpty()) {
+            return;
+        }
+        RideClusterResponse cluster = clusters.get(0);
+        int members = cluster.members != null ? cluster.members.size() : 0;
+        String pickup = cluster.pickup != null && cluster.pickup.address != null
+                ? cluster.pickup.address
+                : "optimized pickup";
+        binding.tvRideRequestStatus.setText("Shared group found: " + members
+                + " student(s), pickup near " + pickup + ".");
+    }
+
+    private void showDriverRideActionDialog(TripBookingResponse booking) {
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Ride request")
+                .setMessage("Accept this student into your ride?")
+                .setPositiveButton("Accept", (dialog, which) -> viewModel.acceptRide(booking.id))
+                .setNegativeButton("Reject", (dialog, which) -> viewModel.rejectRide(booking.id, "Driver declined"))
+                .setNeutralButton("Later", null)
+                .show();
+    }
+
+    private String formatTripRequestSummary(Trip trip) {
+        return "From " + safe(trip.originAddress)
+                + "\nTo " + safe(trip.destAddress)
+                + "\nFare: ₹" + String.format(Locale.US, "%.0f", trip.pricePerSeat)
+                + " per seat";
+    }
+
+    private LocalDateTime buildDepartureTime() {
+        if (selectedTravelDateMillis == null) {
+            return LocalDateTime.now().plusHours(2);
+        }
+        return java.time.Instant.ofEpochMilli(selectedTravelDateMillis)
+                .atZone(ZoneId.systemDefault())
+                .toLocalDate()
+                .atTime(9, 0);
+    }
+
+    private int parseSeats(String rawValue, int fallback) {
+        try {
+            return Integer.parseInt(rawValue.trim());
+        } catch (Exception ex) {
+            return fallback;
+        }
+    }
+
+    private String valueOrCoordinate(String value, double lat, double lng) {
+        if (value != null && !value.trim().isEmpty()) {
+            return value.trim();
+        }
+        return String.format(Locale.US, "%.5f, %.5f", lat, lng);
+    }
+
+    private String safe(String value) {
+        return value == null || value.trim().isEmpty() ? "Unknown" : value.trim();
     }
 
     @Override

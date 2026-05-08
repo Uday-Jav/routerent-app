@@ -10,26 +10,13 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
 import com.sharerent.R;
-import com.sharerent.data.model.Item;
-import com.sharerent.data.remote.ApiClient;
-import com.sharerent.data.remote.ShareRentApi;
-import com.sharerent.util.NetworkErrorUtil;
-import com.sharerent.util.NetworkMonitor;
-
-import java.lang.reflect.Type;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-
-import retrofit2.Call;
-import retrofit2.Callback;
-import retrofit2.Response;
+import com.sharerent.util.NavigationHelper;
+import com.sharerent.util.UiFeedback;
 
 /**
  * MarketplaceFragment — lists rental items, fetches from real API.
@@ -48,6 +35,8 @@ public class MarketplaceFragment extends Fragment {
     private android.widget.Button btnRetry;
     private View offlineState;
     private View btnOfflineRetry;
+    private View progressMore;
+    private MarketplaceViewModel viewModel;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -73,12 +62,14 @@ public class MarketplaceFragment extends Fragment {
         toolbar = view.findViewById(R.id.toolbar);
         offlineState = view.findViewById(R.id.offlineState);
         btnOfflineRetry = view.findViewById(R.id.btnOfflineRetry);
+        progressMore = view.findViewById(R.id.progressMore);
         return view;
     }
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        viewModel = new ViewModelProvider(this).get(MarketplaceViewModel.class);
 
         if (searchQuery != null && !searchQuery.isEmpty()) {
             toolbar.setTitle("Search: " + searchQuery);
@@ -91,115 +82,110 @@ public class MarketplaceFragment extends Fragment {
         adapter = new MarketplaceAdapter(item -> {
             Bundle args = new Bundle();
             args.putString("itemId", item.itemId);
-            androidx.navigation.Navigation.findNavController(requireView())
-                    .navigate(R.id.action_marketplace_to_item_detail, args);
+            boolean navigated = NavigationHelper.safeNavigate(this, R.id.action_marketplace_to_item_detail, args, "Marketplace item click");
+            if (!navigated) {
+                UiFeedback.showMessage(this, view, "We couldn't open that listing right now.");
+            }
         });
 
         rvItems.setLayoutManager(new LinearLayoutManager(requireContext()));
         rvItems.setAdapter(adapter);
+        rvItems.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
+                super.onScrolled(recyclerView, dx, dy);
+                if (dy > 0 && !recyclerView.canScrollVertically(1)) {
+                    viewModel.loadNextPage();
+                }
+            }
+        });
 
         view.findViewById(R.id.fabAddItem).setOnClickListener(v -> {
-            androidx.navigation.Navigation.findNavController(view)
-                    .navigate(R.id.navigation_add_item);
+            boolean navigated = NavigationHelper.safeNavigate(this, R.id.navigation_add_item, null, "Marketplace FAB -> add item");
+            if (!navigated) {
+                UiFeedback.showMessage(this, view, "We couldn't open the listing form right now.");
+            }
         });
 
         // Empty state CTA
         View btnEmptyCta = view.findViewById(R.id.btnEmptyCta);
         if (btnEmptyCta != null) {
             btnEmptyCta.setOnClickListener(v -> {
-                androidx.navigation.Navigation.findNavController(view)
-                        .navigate(R.id.navigation_add_item);
+                boolean navigated = NavigationHelper.safeNavigate(this, R.id.navigation_add_item, null, "Marketplace empty CTA");
+                if (!navigated) {
+                    UiFeedback.showMessage(this, view, "We couldn't open the listing form right now.");
+                }
             });
         }
 
         if (btnRetry != null) {
-            btnRetry.setOnClickListener(v -> loadCategoryItems());
+            btnRetry.setOnClickListener(v -> viewModel.retry());
         }
         if (btnOfflineRetry != null) {
-            btnOfflineRetry.setOnClickListener(v -> loadCategoryItems());
+            btnOfflineRetry.setOnClickListener(v -> viewModel.retry());
         }
 
-        // The empty state CTA is now handled gracefully inside onResume so data is
-        // fresh.
+        observeMarketplace();
     }
 
     @Override
     public void onResume() {
         super.onResume();
-        loadCategoryItems();
+        loadCategoryItems(true);
     }
 
-    private void loadCategoryItems() {
-        shimmerViewContainer.setVisibility(View.VISIBLE);
-        shimmerViewContainer.startShimmer();
-        rvItems.setVisibility(View.GONE);
-        emptyState.setVisibility(View.GONE);
-        layoutError.setVisibility(View.GONE);
-        if (offlineState != null) {
-            offlineState.setVisibility(View.GONE);
-        }
+    private void loadCategoryItems(boolean forceRefresh) {
+        viewModel.load(normalizeCategory(category), searchQuery, forceRefresh);
+    }
 
-        if (!NetworkMonitor.getInstance(requireContext()).isCurrentlyConnected()) {
-            shimmerViewContainer.stopShimmer();
-            shimmerViewContainer.setVisibility(View.GONE);
+    private void observeMarketplace() {
+        viewModel.getUiState().observe(getViewLifecycleOwner(), state -> {
+            if (state == null) {
+                return;
+            }
+
+            adapter.submitList(state.items);
+            bindLoading(state.initialLoading);
+
+            boolean hasItems = state.items != null && !state.items.isEmpty();
+            rvItems.setVisibility(hasItems ? View.VISIBLE : View.GONE);
+            emptyState.setVisibility(state.showEmptyState() ? View.VISIBLE : View.GONE);
+            layoutError.setVisibility(state.showErrorState() ? View.VISIBLE : View.GONE);
             if (offlineState != null) {
-                offlineState.setVisibility(View.VISIBLE);
+                offlineState.setVisibility(state.offline && !hasItems ? View.VISIBLE : View.GONE);
             }
-            return;
-        }
-
-        ShareRentApi api = ApiClient.createService(ShareRentApi.class);
-        Call<List<MarketplaceItem>> call;
-
-        if (searchQuery != null && !searchQuery.isEmpty()) {
-            call = api.searchMarketplaceItems(searchQuery);
-        } else {
-            String cat = "All".equals(category) ? null : category.toUpperCase(java.util.Locale.US).replace(" ", "_");
-            call = api.getMarketplaceItems(cat);
-        }
-
-        call.enqueue(new Callback<List<MarketplaceItem>>() {
-            @Override
-            public void onResponse(Call<List<MarketplaceItem>> call, Response<List<MarketplaceItem>> response) {
-                if (getView() == null)
-                    return;
-                shimmerViewContainer.stopShimmer();
-                shimmerViewContainer.setVisibility(View.GONE);
-
-                if (response.isSuccessful() && response.body() != null) {
-                    List<MarketplaceItem> itemList = response.body();
-
-                    if (itemList != null && !itemList.isEmpty()) {
-                        adapter.submitList(itemList);
-                        rvItems.setVisibility(View.VISIBLE);
-                    } else {
-                        emptyState.setVisibility(View.VISIBLE);
-                    }
-                } else {
-                    showError(ApiClient.getErrorMessage(response));
+            if (progressMore != null) {
+                progressMore.setVisibility(state.loadingMore ? View.VISIBLE : View.GONE);
+            }
+            if (state.showErrorState()) {
+                tvError.setText(state.message);
+            }
+            if (state.showEmptyState()) {
+                TextView title = emptyState.findViewById(R.id.tvEmptyTitle);
+                TextView subtitle = emptyState.findViewById(R.id.tvEmptySubtitle);
+                if (title != null) {
+                    title.setText("No listings yet");
                 }
-            }
-
-            @Override
-            public void onFailure(Call<List<MarketplaceItem>> call, Throwable t) {
-                if (getView() == null)
-                    return;
-                shimmerViewContainer.stopShimmer();
-                shimmerViewContainer.setVisibility(View.GONE);
-                if (NetworkErrorUtil.isOffline(t) && offlineState != null) {
-                    offlineState.setVisibility(View.VISIBLE);
-                } else {
-                    showError(NetworkErrorUtil.toUserMessage(t));
+                if (subtitle != null) {
+                    subtitle.setText(state.message);
                 }
             }
         });
     }
 
-    private void showError(String message) {
-        if (offlineState != null) {
-            offlineState.setVisibility(View.GONE);
+    private void bindLoading(boolean loading) {
+        shimmerViewContainer.setVisibility(loading ? View.VISIBLE : View.GONE);
+        if (loading) {
+            shimmerViewContainer.startShimmer();
+        } else {
+            shimmerViewContainer.stopShimmer();
         }
-        layoutError.setVisibility(View.VISIBLE);
-        tvError.setText(message);
+    }
+
+    private String normalizeCategory(String rawCategory) {
+        if (rawCategory == null || rawCategory.trim().isEmpty() || "All".equalsIgnoreCase(rawCategory)) {
+            return null;
+        }
+        return rawCategory.trim().toUpperCase(java.util.Locale.US).replace(" ", "_");
     }
 }

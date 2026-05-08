@@ -1,14 +1,11 @@
 package com.sharerent.ui.auth;
 
-import android.app.Activity;
-import android.content.BroadcastReceiver;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
-import android.os.Build;
 import android.os.Bundle;
-import android.os.CountDownTimer;
 import android.text.Editable;
+import android.text.InputType;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.transition.AutoTransition;
@@ -20,53 +17,33 @@ import android.view.animation.Animation;
 import android.view.animation.AnimationUtils;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 
-import com.google.android.gms.auth.api.phone.SmsRetriever;
-import com.google.android.gms.common.api.CommonStatusCodes;
-import com.google.android.gms.common.api.Status;
 import com.google.android.material.snackbar.Snackbar;
-import com.sharerent.BuildConfig;
 import com.sharerent.R;
-import com.sharerent.data.model.OtpSendResponse;
+import com.sharerent.data.repository.AuthRepository;
 import com.sharerent.databinding.ActivityLoginBinding;
 import com.sharerent.ui.main.MainActivity;
 
 import java.util.Locale;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
- * Login screen for backend-driven OTP authentication.
+ * Login screen for direct email/password auth with OTP-based password reset.
  */
 public class LoginActivity extends AppCompatActivity {
 
-    private static final Pattern OTP_PATTERN = Pattern.compile("\\b(\\d{6})\\b");
-
     private ActivityLoginBinding binding;
     private AuthViewModel viewModel;
-    private CountDownTimer resendTimer;
-    private BroadcastReceiver smsConsentReceiver;
-    private boolean smsReceiverRegistered = false;
-
-    private final ActivityResultLauncher<Intent> smsConsentLauncher = registerForActivityResult(
-            new ActivityResultContracts.StartActivityForResult(),
-            result -> {
-                if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
-                    String message = result.getData().getStringExtra(SmsRetriever.EXTRA_SMS_MESSAGE);
-                    handleIncomingOtpMessage(message);
-                    return;
-                }
-
-                Snackbar.make(binding.getRoot(), R.string.login_sms_consent_denied, Snackbar.LENGTH_SHORT).show();
-            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -77,115 +54,44 @@ public class LoginActivity extends AppCompatActivity {
 
         viewModel = new ViewModelProvider(this).get(AuthViewModel.class);
 
-        setupMethodToggle();
         setupInputListeners();
         setupClickListeners();
         observeViewModel();
 
-        AuthViewModel.LoginMethod method = viewModel.getLoginMethod().getValue();
-        renderLoginMethod(method != null ? method : AuthViewModel.LoginMethod.EMAIL);
-        renderOtpStep(Boolean.TRUE.equals(viewModel.getOtpStepVisible().getValue()));
-        renderStateCardForContactEntry(method != null ? method : AuthViewModel.LoginMethod.EMAIL);
+        AuthViewModel.ScreenMode initialMode = viewModel.getScreenMode().getValue();
+        renderScreenMode(initialMode != null ? initialMode : AuthViewModel.ScreenMode.LOGIN);
         renderLoading(Boolean.TRUE.equals(viewModel.getLoading().getValue()));
     }
 
-    private void setupMethodToggle() {
-        binding.toggleLoginMethod.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
-            if (!isChecked) {
-                return;
-            }
-
-            if (checkedId == R.id.btnMethodEmail) {
-                viewModel.selectLoginMethod(AuthViewModel.LoginMethod.EMAIL);
-            } else {
-                viewModel.selectLoginMethod(AuthViewModel.LoginMethod.PHONE);
-            }
-        });
-    }
-
     private void setupInputListeners() {
-        binding.etPhone.addTextChangedListener(simpleWatcher(() -> {
-            binding.tilPhone.setError(null);
+        binding.etFullName.addTextChangedListener(simpleWatcher(() -> {
+            binding.tilFullName.setError(null);
             viewModel.clearError();
-            if (!isOtpStepVisible()) {
-                renderStateCardForContactEntry(AuthViewModel.LoginMethod.PHONE);
-            }
         }));
-
         binding.etEmail.addTextChangedListener(simpleWatcher(() -> {
             binding.tilEmail.setError(null);
             viewModel.clearError();
-            if (!isOtpStepVisible()) {
-                renderStateCardForContactEntry(AuthViewModel.LoginMethod.EMAIL);
-            }
         }));
-
-        binding.etOtp.addTextChangedListener(simpleWatcher(() -> {
-            binding.tilOtp.setError(null);
+        binding.etPassword.addTextChangedListener(simpleWatcher(() -> {
+            binding.tilPassword.setError(null);
             viewModel.clearError();
-            if (binding.etOtp.getText() != null && binding.etOtp.getText().length() == 6) {
-                hideKeyboard();
-                attemptVerifyOtp();
-            }
         }));
 
-        binding.etPhone.setOnEditorActionListener(this::handleEditorAction);
+        binding.etFullName.setOnEditorActionListener(this::handleEditorAction);
         binding.etEmail.setOnEditorActionListener(this::handleEditorAction);
-        binding.etOtp.setOnEditorActionListener(this::handleEditorAction);
+        binding.etPassword.setOnEditorActionListener(this::handleEditorAction);
     }
 
     private void setupClickListeners() {
-        binding.btnPrimary.setOnClickListener(v -> {
-            if (isOtpStepVisible()) {
-                attemptVerifyOtp();
-            } else {
-                attemptSendOtp();
-            }
-        });
-
-        binding.btnChangeIdentifier.setOnClickListener(v -> {
-            binding.etOtp.setText(null);
-            stopSmsUserConsent();
-            viewModel.resetToContactEntry();
-        });
-
-        binding.btnResend.setOnClickListener(v -> viewModel.resendOtp());
-
-        if (binding.btnRetryError != null) {
-            binding.btnRetryError.setOnClickListener(v -> {
-                viewModel.clearError();
-                if (isOtpStepVisible()) {
-                    attemptVerifyOtp();
-                } else {
-                    attemptSendOtp();
-                }
-            });
-        }
+        binding.btnPrimary.setOnClickListener(v -> attemptAuthentication());
+        binding.tvSwitchMode.setOnClickListener(v -> switchMode());
+        binding.tvForgotPassword.setOnClickListener(v -> showForgotPasswordEmailDialog());
     }
 
     private void observeViewModel() {
-        viewModel.getLoginMethod().observe(this, this::renderLoginMethod);
-        viewModel.getOtpStepVisible().observe(this, this::renderOtpStep);
+        viewModel.getScreenMode().observe(this, this::renderScreenMode);
         viewModel.getLoading().observe(this, this::renderLoading);
         viewModel.getErrorMessage().observe(this, this::renderErrorCard);
-
-        viewModel.getLastOtpResponse().observe(this, response -> {
-            if (response == null) {
-                return;
-            }
-
-            binding.tvDestination.setText(getString(R.string.login_destination_prefix, response.destination));
-            renderStateCardForOtp(response);
-            maybePrefillDebugOtp(response);
-
-            if (viewModel.isPhoneFlow()) {
-                startSmsUserConsent();
-            } else {
-                stopSmsUserConsent();
-            }
-        });
-
-        viewModel.getResendAvailableAtMillis().observe(this, this::startResendTimer);
 
         viewModel.getLoginComplete().observe(this, complete -> {
             if (Boolean.TRUE.equals(complete)) {
@@ -193,126 +99,86 @@ public class LoginActivity extends AppCompatActivity {
             }
         });
 
-        // Crucial: These need active observers so the MediatorLiveData pipelines in AuthViewModel can execute!
-        viewModel.getOtpSendResult().observe(this, result -> { /* Trigger handled inside ViewModel via side-effects */ });
-        viewModel.getOtpVerifyResult().observe(this, result -> { /* Trigger handled inside ViewModel via side-effects */ });
+        // Keep this observer active so AuthViewModel MediatorLiveData pipelines execute.
+        viewModel.getAuthResult().observe(this, result -> {
+        });
     }
 
-    private void attemptSendOtp() {
+    private void attemptAuthentication() {
         clearFieldErrors();
         viewModel.clearError();
 
-        AuthViewModel.LoginMethod method = getCurrentMethod();
-        if (method == AuthViewModel.LoginMethod.EMAIL) {
-            String email = normalizeEmail(binding.etEmail.getText());
-            if (TextUtils.isEmpty(email)) {
-                binding.tilEmail.setError("Enter your email address");
-                triggerErrorAnimation(binding.tilEmail);
-                return;
-            }
-            if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-                binding.tilEmail.setError("Enter a valid email address");
-                triggerErrorAnimation(binding.tilEmail);
-                return;
-            }
+        AuthViewModel.ScreenMode mode = getCurrentMode();
+        String fullName = normalizeName(binding.etFullName.getText());
+        String email = normalizeEmail(binding.etEmail.getText());
+        String password = normalizePassword(binding.etPassword.getText());
 
-            binding.etEmail.setText(email);
-            viewModel.requestOtp(null, email);
+        if (mode == AuthViewModel.ScreenMode.REGISTER && TextUtils.isEmpty(fullName)) {
+            binding.tilFullName.setError(getString(R.string.login_error_full_name_required));
+            triggerErrorAnimation(binding.tilFullName);
             return;
         }
 
-        String phone = normalizePhone(binding.etPhone.getText());
-        if (TextUtils.isEmpty(phone)) {
-            binding.tilPhone.setError("Enter your phone number");
-            triggerErrorAnimation(binding.tilPhone);
-            return;
-        }
-        if (!isValidPhone(phone)) {
-            binding.tilPhone.setError("Enter a valid phone number");
-            triggerErrorAnimation(binding.tilPhone);
+        if (!isValidEmail(email)) {
+            binding.tilEmail.setError(getString(R.string.login_error_email_invalid));
+            triggerErrorAnimation(binding.tilEmail);
             return;
         }
 
-        binding.etPhone.setText(phone);
-        viewModel.requestOtp(phone, null);
+        if (password.length() < 6) {
+            binding.tilPassword.setError(getString(R.string.login_error_password_short));
+            triggerErrorAnimation(binding.tilPassword);
+            return;
+        }
+
+        hideKeyboard();
+        binding.etEmail.setText(email);
+        binding.etPassword.setText(password);
+        if (mode == AuthViewModel.ScreenMode.REGISTER) {
+            binding.etFullName.setText(fullName);
+            viewModel.requestRegistration(fullName, email, password);
+            return;
+        }
+
+        viewModel.requestLogin(email, password);
     }
 
-    private void attemptVerifyOtp() {
-        binding.tilOtp.setError(null);
+    private void switchMode() {
+        AuthViewModel.ScreenMode nextMode = getCurrentMode() == AuthViewModel.ScreenMode.LOGIN
+                ? AuthViewModel.ScreenMode.REGISTER
+                : AuthViewModel.ScreenMode.LOGIN;
+        viewModel.selectScreenMode(nextMode);
         viewModel.clearError();
+        clearFieldErrors();
+        renderStateCardForCredentialEntry(nextMode);
+    }
 
-        String otp = binding.etOtp.getText() != null ? binding.etOtp.getText().toString().trim() : "";
-        if (!otp.matches("^\\d{6}$")) {
-            binding.tilOtp.setError("Enter the 6-digit OTP");
-            triggerErrorAnimation(binding.tilOtp);
+    private void renderScreenMode(@Nullable AuthViewModel.ScreenMode mode) {
+        if (mode == null) {
             return;
         }
 
-        viewModel.verifyOtp(otp);
+        boolean registerMode = mode == AuthViewModel.ScreenMode.REGISTER;
+        binding.tilFullName.setVisibility(registerMode ? View.VISIBLE : View.GONE);
+        binding.tvForgotPassword.setVisibility(registerMode ? View.GONE : View.VISIBLE);
+
+        binding.tvCardTitle.setText(registerMode ? R.string.register_card_title : R.string.login_card_title);
+        binding.tvCardSubtitle.setText(registerMode ? R.string.register_card_subtitle : R.string.login_card_subtitle);
+        binding.tvSwitchMode.setText(registerMode ? R.string.login_switch_to_login : R.string.login_switch_to_register);
+
+        renderStateCardForCredentialEntry(mode);
+        updatePrimaryActionLabel();
     }
 
-    private void renderLoginMethod(AuthViewModel.LoginMethod method) {
-        if (method == null) {
-            return;
-        }
-
-        if (method == AuthViewModel.LoginMethod.EMAIL) {
-            binding.toggleLoginMethod.check(R.id.btnMethodEmail);
-            binding.tilPhone.setVisibility(View.GONE);
-            binding.tilEmail.setVisibility(View.VISIBLE);
-        } else {
-            binding.toggleLoginMethod.check(R.id.btnMethodPhone);
-            binding.tilPhone.setVisibility(View.VISIBLE);
-            binding.tilEmail.setVisibility(View.GONE);
-        }
-
-        if (!isOtpStepVisible()) {
-            renderStateCardForContactEntry(method);
-        }
-    }
-
-    private void renderOtpStep(@Nullable Boolean showOtpStep) {
-        android.util.Log.i("LoginActivity", "renderOtpStep: show=" + showOtpStep);
-        // TransitionManager.beginDelayedTransition(binding.getRoot(), new AutoTransition());
-        boolean show = Boolean.TRUE.equals(showOtpStep);
-        binding.toggleLoginMethod.setVisibility(show ? View.GONE : View.VISIBLE);
-        binding.groupContactEntry.setVisibility(show ? View.GONE : View.VISIBLE);
-        binding.groupOtp.setVisibility(show ? View.VISIBLE : View.GONE);
-        binding.btnPrimary.setText(show ? R.string.login_primary_verify : R.string.login_primary_request);
-
-        if (!show) {
-            binding.tvDestination.setText(null);
-            binding.tvResendCountdown.setText(null);
-            binding.btnResend.setEnabled(false);
-            stopResendTimer();
-            stopSmsUserConsent();
-            renderStateCardForContactEntry(getCurrentMethod());
-        }
-    }
-
-    private void renderStateCardForContactEntry(AuthViewModel.LoginMethod method) {
+    private void renderStateCardForCredentialEntry(AuthViewModel.ScreenMode mode) {
         binding.cardState.setCardBackgroundColor(ContextCompat.getColor(this, R.color.auth_info_bg));
         binding.stateIconContainer.setBackgroundColor(ContextCompat.getColor(this, R.color.auth_info_icon_bg));
         binding.ivStateIcon.setImageResource(R.drawable.ic_shield);
         binding.ivStateIcon.setColorFilter(ContextCompat.getColor(this, R.color.primary_accent_dark));
         binding.tvStateTitle.setText(R.string.login_initial_title);
-        binding.tvStateBody.setText(method == AuthViewModel.LoginMethod.EMAIL
-                ? R.string.login_email_state_message
-                : R.string.login_phone_state_message);
-    }
-
-    private void renderStateCardForOtp(OtpSendResponse response) {
-        binding.cardState.setCardBackgroundColor(ContextCompat.getColor(this, R.color.auth_info_bg));
-        binding.stateIconContainer.setBackgroundColor(ContextCompat.getColor(this, R.color.auth_info_icon_bg));
-        binding.ivStateIcon.setImageResource(R.drawable.ic_shield);
-        binding.ivStateIcon.setColorFilter(ContextCompat.getColor(this, R.color.primary_accent_dark));
-        binding.tvStateTitle.setText(R.string.login_code_sent_title);
-
-        long expiryMinutes = Math.max(1L, response.expiresInSeconds / 60L);
-        String channelMessage = "email".equalsIgnoreCase(response.channel)
-                ? "Check your inbox and spam folder. "
-                : "Enter the code from SMS. Auto-fill works when supported. ";
-        binding.tvStateBody.setText(channelMessage + "This code expires in " + expiryMinutes + " minutes.");
+        binding.tvStateBody.setText(mode == AuthViewModel.ScreenMode.REGISTER
+                ? R.string.login_register_state_message
+                : R.string.login_password_state_message);
     }
 
     private void renderErrorCard(@Nullable String message) {
@@ -323,13 +189,10 @@ public class LoginActivity extends AppCompatActivity {
         }
 
         binding.cardError.setVisibility(View.VISIBLE);
+        binding.btnRetryError.setVisibility(View.GONE);
         triggerErrorAnimation(binding.cardError);
         binding.tvErrorTitle.setText(resolveErrorTitle(message));
         binding.tvErrorMessage.setText(message);
-
-        if (binding.btnRetryError != null) {
-            binding.btnRetryError.setVisibility(View.VISIBLE);
-        }
     }
 
     private int resolveErrorTitle(String message) {
@@ -352,136 +215,131 @@ public class LoginActivity extends AppCompatActivity {
         boolean loading = Boolean.TRUE.equals(loadingValue);
         binding.loadingOverlay.setVisibility(loading ? View.VISIBLE : View.GONE);
         binding.btnPrimary.setEnabled(!loading);
-        binding.btnChangeIdentifier.setEnabled(!loading);
-        updateResendUi(getRemainingResendMillis());
+        binding.tvSwitchMode.setEnabled(!loading);
+        binding.tvForgotPassword.setEnabled(!loading);
     }
 
-    private void startResendTimer(@Nullable Long availableAtMillis) {
-        stopResendTimer();
+    private void updatePrimaryActionLabel() {
+        binding.btnPrimary.setText(getCurrentMode() == AuthViewModel.ScreenMode.REGISTER
+                ? R.string.register_primary_request
+                : R.string.login_primary_request);
+    }
 
-        long remainingMillis = availableAtMillis == null ? 0L : availableAtMillis - System.currentTimeMillis();
-        if (remainingMillis <= 0L) {
-            updateResendUi(0L);
-            return;
-        }
+    private void showForgotPasswordEmailDialog() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle(R.string.login_forgot_title);
 
-        resendTimer = new CountDownTimer(remainingMillis, 1000L) {
-            @Override
-            public void onTick(long millisUntilFinished) {
-                updateResendUi(millisUntilFinished);
+        EditText etEmailInput = new EditText(this);
+        etEmailInput.setHint(R.string.login_email_hint);
+        etEmailInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        etEmailInput.setText(normalizeEmail(binding.etEmail.getText()));
+
+        LinearLayout container = buildDialogContainer();
+        container.addView(etEmailInput);
+        builder.setView(container);
+        builder.setNegativeButton(android.R.string.cancel, (dialog, which) -> dialog.dismiss());
+        builder.setPositiveButton(R.string.login_forgot_send_otp, null);
+
+        AlertDialog dialog = builder.create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String email = normalizeEmail(etEmailInput.getText());
+            if (!isValidEmail(email)) {
+                etEmailInput.setError(getString(R.string.login_error_email_invalid));
+                return;
             }
+            requestForgotPasswordOtp(email, dialog);
+        }));
+        dialog.show();
+    }
 
-            @Override
-            public void onFinish() {
-                updateResendUi(0L);
+    private void requestForgotPasswordOtp(String email, AlertDialog dialog) {
+        observeResultOnce(viewModel.sendForgotPasswordOtp(email), result -> {
+            if (result.status == AuthRepository.Result.Status.SUCCESS) {
+                dialog.dismiss();
+                Snackbar.make(binding.getRoot(), R.string.login_forgot_otp_sent, Snackbar.LENGTH_LONG).show();
+                showForgotPasswordResetDialog(email);
+                return;
             }
-        };
-        resendTimer.start();
-        updateResendUi(remainingMillis);
+            renderErrorCard(result.error);
+        });
     }
 
-    private void updateResendUi(long remainingMillis) {
-        if (!isOtpStepVisible()) {
-            binding.btnResend.setEnabled(false);
-            binding.tvResendCountdown.setText(null);
-            return;
-        }
+    private void showForgotPasswordResetDialog(String email) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle(R.string.login_forgot_reset_title);
 
-        boolean loading = Boolean.TRUE.equals(viewModel.getLoading().getValue());
-        boolean canResend = remainingMillis <= 0L && !loading;
-        binding.btnResend.setEnabled(canResend);
+        EditText etOtp = new EditText(this);
+        etOtp.setHint(R.string.login_otp_hint);
+        etOtp.setInputType(InputType.TYPE_CLASS_NUMBER);
 
-        if (canResend) {
-            binding.tvResendCountdown.setText(R.string.login_resend_ready);
-            binding.btnResend.setText(R.string.login_resend);
-            return;
-        }
+        EditText etNewPassword = new EditText(this);
+        etNewPassword.setHint(R.string.login_new_password_hint);
+        etNewPassword.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
 
-        long totalSeconds = Math.max(1L, remainingMillis / 1000L);
-        int minutes = (int) (totalSeconds / 60L);
-        int seconds = (int) (totalSeconds % 60L);
-        binding.tvResendCountdown.setText(getString(R.string.login_resend_countdown, minutes, seconds));
-        binding.btnResend.setText(R.string.login_resend);
+        LinearLayout container = buildDialogContainer();
+        container.addView(etOtp);
+        container.addView(etNewPassword);
+        builder.setView(container);
+        builder.setNegativeButton(android.R.string.cancel, (dialog, which) -> dialog.dismiss());
+        builder.setPositiveButton(R.string.login_forgot_reset_action, null);
+
+        AlertDialog dialog = builder.create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String otp = etOtp.getText() != null ? etOtp.getText().toString().trim() : "";
+            String newPassword = normalizePassword(etNewPassword.getText());
+
+            if (!otp.matches("^\\d{7}$")) {
+                etOtp.setError(getString(R.string.login_error_otp_invalid));
+                return;
+            }
+            if (newPassword.length() < 6) {
+                etNewPassword.setError(getString(R.string.login_error_password_short));
+                return;
+            }
+            requestForgotPasswordReset(email, otp, newPassword, dialog);
+        }));
+        dialog.show();
     }
 
-    private long getRemainingResendMillis() {
-        Long availableAtMillis = viewModel.getResendAvailableAtMillis().getValue();
-        if (availableAtMillis == null) {
-            return 0L;
-        }
-        return Math.max(0L, availableAtMillis - System.currentTimeMillis());
+    private void requestForgotPasswordReset(String email, String otp, String newPassword, AlertDialog dialog) {
+        observeResultOnce(viewModel.resetForgotPassword(email, otp, newPassword), result -> {
+            if (result.status == AuthRepository.Result.Status.SUCCESS) {
+                dialog.dismiss();
+                Snackbar.make(binding.getRoot(), R.string.login_forgot_reset_success, Snackbar.LENGTH_LONG).show();
+                return;
+            }
+            renderErrorCard(result.error);
+        });
     }
 
-    private void maybePrefillDebugOtp(OtpSendResponse response) {
-        if (!BuildConfig.DEBUG || response == null || TextUtils.isEmpty(response.debugOtp)) {
-            return;
-        }
-        binding.etOtp.setText(response.debugOtp);
-        Snackbar.make(binding.getRoot(), "Debug mode enabled (Auto-filled)", Snackbar.LENGTH_LONG).show();
+    private LinearLayout buildDialogContainer() {
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        int horizontal = dpToPx(20);
+        int vertical = dpToPx(8);
+        container.setPadding(horizontal, vertical, horizontal, vertical);
+        return container;
     }
 
-    private void startSmsUserConsent() {
-        stopSmsUserConsent();
-        if (!viewModel.isPhoneFlow()) {
-            return;
-        }
+    private int dpToPx(int dp) {
+        float density = getResources().getDisplayMetrics().density;
+        return Math.round(dp * density);
+    }
 
-        SmsRetriever.getClient(this).startSmsUserConsent(null);
-        IntentFilter intentFilter = new IntentFilter(SmsRetriever.SMS_RETRIEVED_ACTION);
-        smsConsentReceiver = new BroadcastReceiver() {
+    private <T> void observeResultOnce(
+            LiveData<AuthRepository.Result<T>> source,
+            @NonNull ResultHandler<T> handler) {
+        Observer<AuthRepository.Result<T>> observer = new Observer<>() {
             @Override
-            public void onReceive(Context context, Intent intent) {
-                if (!SmsRetriever.SMS_RETRIEVED_ACTION.equals(intent.getAction()) || intent.getExtras() == null) {
+            public void onChanged(AuthRepository.Result<T> result) {
+                if (result == null || result.status == AuthRepository.Result.Status.LOADING) {
                     return;
                 }
-
-                Status status = (Status) intent.getExtras().get(SmsRetriever.EXTRA_STATUS);
-                if (status == null) {
-                    return;
-                }
-
-                if (status.getStatusCode() == CommonStatusCodes.SUCCESS) {
-                    Intent consentIntent = (Intent) intent.getExtras().get(SmsRetriever.EXTRA_CONSENT_INTENT);
-                    if (consentIntent != null) {
-                        smsConsentLauncher.launch(consentIntent);
-                    }
-                }
+                source.removeObserver(this);
+                handler.handle(result);
             }
         };
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(smsConsentReceiver, intentFilter, SmsRetriever.SEND_PERMISSION, null,
-                    Context.RECEIVER_EXPORTED);
-        } else {
-            registerReceiver(smsConsentReceiver, intentFilter, SmsRetriever.SEND_PERMISSION, null);
-        }
-        smsReceiverRegistered = true;
-    }
-
-    private void stopSmsUserConsent() {
-        if (!smsReceiverRegistered || smsConsentReceiver == null) {
-            return;
-        }
-
-        unregisterReceiver(smsConsentReceiver);
-        smsConsentReceiver = null;
-        smsReceiverRegistered = false;
-    }
-
-    private void handleIncomingOtpMessage(@Nullable String message) {
-        if (TextUtils.isEmpty(message)) {
-            return;
-        }
-
-        Matcher matcher = OTP_PATTERN.matcher(message);
-        if (!matcher.find()) {
-            return;
-        }
-
-        String otp = matcher.group(1);
-        binding.etOtp.setText(otp);
-        binding.etOtp.setSelection(binding.etOtp.length());
-        attemptVerifyOtp();
+        source.observe(this, observer);
     }
 
     private boolean handleEditorAction(TextView v, int actionId, KeyEvent event) {
@@ -496,10 +354,10 @@ public class LoginActivity extends AppCompatActivity {
             return false;
         }
 
-        if (v.getId() == R.id.etOtp) {
-            attemptVerifyOtp();
-        } else if (!isOtpStepVisible()) {
-            attemptSendOtp();
+        if (v.getId() == R.id.etFullName
+                || v.getId() == R.id.etEmail
+                || v.getId() == R.id.etPassword) {
+            attemptAuthentication();
         }
         return true;
     }
@@ -522,18 +380,18 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void clearFieldErrors() {
-        binding.tilPhone.setError(null);
+        binding.tilFullName.setError(null);
         binding.tilEmail.setError(null);
-        binding.tilOtp.setError(null);
+        binding.tilPassword.setError(null);
     }
 
-    private boolean isOtpStepVisible() {
-        return Boolean.TRUE.equals(viewModel.getOtpStepVisible().getValue());
+    private AuthViewModel.ScreenMode getCurrentMode() {
+        AuthViewModel.ScreenMode mode = viewModel.getScreenMode().getValue();
+        return mode != null ? mode : AuthViewModel.ScreenMode.LOGIN;
     }
 
-    private AuthViewModel.LoginMethod getCurrentMethod() {
-        AuthViewModel.LoginMethod method = viewModel.getLoginMethod().getValue();
-        return method != null ? method : AuthViewModel.LoginMethod.EMAIL;
+    private String normalizeName(@Nullable Editable editable) {
+        return editable != null ? editable.toString().trim() : "";
     }
 
     private String normalizeEmail(@Nullable Editable editable) {
@@ -541,56 +399,21 @@ public class LoginActivity extends AppCompatActivity {
         return value.toLowerCase(Locale.US);
     }
 
-    private String normalizePhone(@Nullable Editable editable) {
-        String rawPhone = editable != null ? editable.toString().trim() : "";
-        if (rawPhone.isEmpty()) {
-            return "";
-        }
-
-        boolean hasLeadingPlus = rawPhone.startsWith("+");
-        String digitsOnly = rawPhone.replaceAll("\\D", "");
-        if (digitsOnly.isEmpty()) {
-            return "";
-        }
-        if (hasLeadingPlus) {
-            return "+" + digitsOnly;
-        }
-        if (digitsOnly.length() == 10) {
-            return "+91" + digitsOnly;
-        }
-        if (digitsOnly.length() >= 11 && digitsOnly.length() <= 15) {
-            return "+" + digitsOnly;
-        }
-        return digitsOnly;
+    private String normalizePassword(@Nullable Editable editable) {
+        return editable != null ? editable.toString().trim() : "";
     }
 
-    private boolean isValidPhone(String phone) {
-        return phone != null && phone.matches("^\\+?[1-9]\\d{9,14}$");
+    private boolean isValidEmail(String email) {
+        return !TextUtils.isEmpty(email) && android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches();
     }
 
     private void navigateToHome() {
         binding.getRoot().performHapticFeedback(HapticFeedbackConstants.CONFIRM);
-        stopSmsUserConsent();
-        stopResendTimer();
 
         Intent intent = new Intent(this, MainActivity.class);
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
         finish();
-    }
-
-    private void stopResendTimer() {
-        if (resendTimer != null) {
-            resendTimer.cancel();
-            resendTimer = null;
-        }
-    }
-
-    @Override
-    protected void onDestroy() {
-        stopResendTimer();
-        stopSmsUserConsent();
-        super.onDestroy();
     }
 
     private void hideKeyboard() {
@@ -609,6 +432,11 @@ public class LoginActivity extends AppCompatActivity {
             Animation shake = AnimationUtils.loadAnimation(this, R.anim.shake);
             view.startAnimation(shake);
         } catch (Exception ignored) {
+            // Ignore animation failures to keep auth flow functional.
         }
+    }
+
+    private interface ResultHandler<T> {
+        void handle(AuthRepository.Result<T> result);
     }
 }

@@ -10,7 +10,6 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.sharerent.R;
@@ -18,8 +17,10 @@ import com.sharerent.data.model.Item;
 import com.sharerent.data.remote.ApiClient;
 import com.sharerent.data.remote.ShareRentApi;
 import com.sharerent.databinding.FragmentMyItemsBinding;
+import com.sharerent.util.NavigationHelper;
 import com.sharerent.util.NetworkErrorUtil;
 import com.sharerent.util.NetworkMonitor;
+import com.sharerent.util.UiFeedback;
 
 import java.util.HashMap;
 import java.util.List;
@@ -56,7 +57,10 @@ public class MyItemsFragment extends Fragment {
             public void onEdit(Item item) {
                 Bundle args = new Bundle();
                 args.putString("itemId", item.id);
-                Navigation.findNavController(requireView()).navigate(R.id.navigation_add_item, args);
+                boolean navigated = NavigationHelper.safeNavigate(MyItemsFragment.this, R.id.navigation_add_item, args, "My items edit listing");
+                if (!navigated) {
+                    UiFeedback.showMessage(MyItemsFragment.this, binding.getRoot(), "We couldn't open that listing for editing.");
+                }
             }
 
             @Override
@@ -75,10 +79,20 @@ public class MyItemsFragment extends Fragment {
         binding.rvMyItems.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.rvMyItems.setAdapter(adapter);
 
-        binding.fabAddItem.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.navigation_add_item));
+        binding.fabAddItem.setOnClickListener(v -> {
+            boolean navigated = NavigationHelper.safeNavigate(this, R.id.navigation_add_item, null, "My items FAB -> add item");
+            if (!navigated) {
+                UiFeedback.showMessage(this, binding.getRoot(), "We couldn't open the listing form right now.");
+            }
+        });
         android.widget.Button btnEmpty = binding.layoutEmpty.findViewById(R.id.btnEmptyCta);
         if (btnEmpty != null) {
-            btnEmpty.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.navigation_add_item));
+            btnEmpty.setOnClickListener(v -> {
+                boolean navigated = NavigationHelper.safeNavigate(this, R.id.navigation_add_item, null, "My items empty CTA");
+                if (!navigated) {
+                    UiFeedback.showMessage(this, binding.getRoot(), "We couldn't open the listing form right now.");
+                }
+            });
         }
 
         binding.offlineState.btnOfflineRetry.setOnClickListener(v -> loadMyItems());
