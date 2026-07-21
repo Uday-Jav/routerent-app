@@ -1,6 +1,6 @@
-# ShareRent
+# Routerent
 
-ShareRent is a student-focused rental and route-sharing platform with:
+Routerent is a student-focused rental and route-sharing platform with:
 
 - `android/`: native Android client in Java with MVVM
 - `backend/`: Spring Boot REST API with PostgreSQL and Flyway
